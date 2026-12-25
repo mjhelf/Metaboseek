@@ -86,7 +86,7 @@ server <- function(input, output, session) {
     
     
     
-    observe({values$featureTables$selectedCols <- colnames(values$featureTables$tables[[values$featureTables$active]]$df)})
+    observe({featureTables(values)$selectedCols <- colnames(FeatureTable(values)$df)})
     
 }
 

@@ -45,7 +45,7 @@ LoadSessionModule <- function(input,output, session, values,
                          useActionLink = useActionLink)
     
 fileSelection <- callModule(FilePathModule, "selectFile",
-                       filepaths = reactive({values$GlobalOpts$filePaths}),
+                       filepaths = reactive({GlobalOpts(values)$filePaths}),
                        label = "Session File", description= "Select Metaboseek session file",
                        selectFile = T,
                        displayFolder = T,

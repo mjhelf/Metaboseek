@@ -29,9 +29,9 @@ FeatureTableContainer <- function(input,output, session,
   #TabGrouping <- 
       # callModule(ChangeFTGroupingModule, "tabgrouping",
       #                     values = reactiveValues(fileGrouping = NULL,
-      #                                             featureTables = values$featureTables,
-      #                                             MSData = values$MSData,
-      #                                             projectData = values$projectData))
+      #                                             featureTables = featureTables(values),
+      #                                             MSData = MSData(values),
+      #                                             projectData = projectData(values)))
   
 
   

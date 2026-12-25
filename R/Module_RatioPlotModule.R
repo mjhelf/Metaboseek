@@ -70,9 +70,9 @@ RatioPlotModule <- function(input,output, session, values){
     updateTrigger = 1
   )
   
-  observeEvent(values$featureTables$Maintable$selected_rows,{
+  observeEvent(selectedRows(values),{
     
-    if(length(values$featureTables$Maintable$selected_rows) > 0
+    if(length(selectedRows(values)) > 0
        && is.logical(input$autoUpdate)
        && input$autoUpdate){
       
@@ -116,9 +116,9 @@ RatioPlotModule <- function(input,output, session, values){
             rep(TRUE,nrow(FeatureTable(values)$df))}else{internalValues$Numerator$results}
           
           
-          if(input$preFilter && !is.null(values$featureTables$row_filters)){
+          if(input$preFilter && !is.null(rowFilters(values))){
             
-            numres <- numres & values$featureTables$row_filters
+            numres <- numres & rowFilters(values)
             
           }
           nums <-    sapply(FeatureTable(values)$df[numres,intensCols],sum)
@@ -136,9 +136,9 @@ RatioPlotModule <- function(input,output, session, values){
             rep(TRUE,nrow(FeatureTable(values)$df))}else{internalValues$Denominator$results}
           
           
-          if(input$preFilter && !is.null(values$featureTables$row_filters)){
+          if(input$preFilter && !is.null(rowFilters(values))){
             
-            denres <- denres & values$featureTables$row_filters
+            denres <- denres & rowFilters(values)
             
           }
           dens <-    sapply(FeatureTable(values)$df[denres,intensCols],sum)

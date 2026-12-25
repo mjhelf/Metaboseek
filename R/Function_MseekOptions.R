@@ -35,7 +35,13 @@
 #' @export
 MseekOptions <- function(..., defaults = F){
   
-  if(!file.exists(file.path(system.file("config", package = "Metaboseek"), "MseekOptions.json")) 
+  #in testMode, settings are not saved, so they must not be replaced by those in the config file
+  testModeActive <- exists(".MseekOptions", envir = globalenv(), inherits = FALSE) &&
+    isTRUE(get(".MseekOptions", envir = globalenv())$testMode)
+  
+  if(!defaults && testModeActive){
+    #keep current .MseekOptions
+  }else if(!file.exists(file.path(system.file("config", package = "Metaboseek"), "MseekOptions.json")) 
      || defaults){
     .MseekOptions <<- list( activateLocalFiles = T,
                              activateXCMS = T,

@@ -31,10 +31,10 @@ SelectMS2Module <- function(input,output, session,
     
     
     ###core functionality
-    selectScan <- callModule(TableModule2,'scantab', reactives = reactive({list(df =  if(is.data.frame(values$MSData$MS2.selectTable)
-                                                                                         #&& nrow(values$MSData$MS2.selectTable)>0
+    selectScan <- callModule(TableModule2,'scantab', reactives = reactive({list(df =  if(is.data.frame(MSData(values)$MS2.selectTable)
+                                                                                         #&& nrow(MSData(values)$MS2.selectTable)>0
     ){
-        values$MSData$MS2.selectTable[,c("precursorMZ",
+        MSData(values)$MS2.selectTable[,c("precursorMZ",
                                          "retentionTime",
                                          "precursorCharge",
                                          "totIonCurrent",
@@ -56,8 +56,8 @@ SelectMS2Module <- function(input,output, session,
                    input$rtSearch,
                    input$rtcheck,
                    FTselection(values)),{ 
-                       if(nrow(FTselection(values)) > 0 && !is.null(values$MSData$MSnExp)){
-                           values$MSData$MS2.selectTable <- findMSnScans(values,
+                       if(nrow(FTselection(values)) > 0 && !is.null(MSData(values)$MSnExp)){
+                           MSData(values)$MS2.selectTable <- findMSnScans(values,
                                                                          mz = FTselection(values)$mz,
                                                                          rt = FTselection(values)$rt,
                                                                          ppm = input$ppmSearch,
@@ -92,12 +92,12 @@ SelectMS2Module <- function(input,output, session,
         #shiny::req(selectScan$liveView)
         res <- list()
         tryCatch({
-            if(!is.null(selectScan$liveView) && nrow(values$MSData$MS2.selectTable) > 0){
+            if(!is.null(selectScan$liveView) && nrow(MSData(values)$MS2.selectTable) > 0){
                 
                 if(!is.null(selectScan$selected_rows)){
-                    res$specinfo <- values$MSData$MS2.selectTable[row.names(selectScan$liveView)[selectScan$selected_rows],]
+                    res$specinfo <- MSData(values)$MS2.selectTable[row.names(selectScan$liveView)[selectScan$selected_rows],]
                 }else{
-                    res$specinfo <- values$MSData$MS2.selectTable
+                    res$specinfo <- MSData(values)$MS2.selectTable
                     
                 }
                 
@@ -106,12 +106,12 @@ SelectMS2Module <- function(input,output, session,
                 res$spectrum <- MassTools::mergeMS(res$spectra)
                 
             }
-            values$MSData$MS2.selected <- res
+            MSData(values)$MS2.selected <- res
             
             
         },
         error = function(e){
-            values$MSData$MS2.selected <- list()
+            MSData(values)$MS2.selected <- list()
         })
         
     })

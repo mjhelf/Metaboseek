@@ -29,28 +29,28 @@
 #' 
 #' @export
 WelcomePageModule <- function(input,output, session,
-                              values = reactiveValues(projectData = values$projectData,
-                                                      featureTables = values$featureTables,
-                                                      MSData = values$MSData,
-                                                      GlobalOpts = values$GlobalOpts),
+                              values = reactiveValues(projectData = projectData(values),
+                                                      featureTables = featureTables(values),
+                                                      MSData = MSData(values),
+                                                      GlobalOpts = GlobalOpts(values)),
                               show = reactive({TRUE})){
   
   ns <- NS(session$ns(NULL))
   
   StartDataLoad <- callModule(LoadDataModule, "startdataload",
-                              values = reactiveValues(projectData = values$projectData,
-                                                      featureTables = values$featureTables,
-                                                      MSData = values$MSData,
-                                                      GlobalOpts = values$GlobalOpts)
+                              values = reactiveValues(projectData = projectData(values),
+                                                      featureTables = featureTables(values),
+                                                      MSData = MSData(values),
+                                                      GlobalOpts = GlobalOpts(values))
   )
   
   internalValues <- reactiveValues(explore = F,
                                    xcms_link = 0,
                                    StartDataLoad = StartDataLoad)
   
-  observeEvent(c(values$MSData$data, values$featureTables$tables),{
+  observeEvent(c(MSrawData(values), FTlist(values)),{
     
-    if(!is.null(values$MSData$data) || length(values$featureTables$index) > 1){
+    if(!is.null(MSrawData(values)) || length(FTindex(values)) > 1){
       
       internalValues$explore <- T
     }

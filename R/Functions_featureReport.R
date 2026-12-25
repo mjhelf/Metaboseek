@@ -10,8 +10,8 @@
 #' @param layout_settings list of arguments passed to layout(), OR an integer 
 #' defining how many columns to use for the EIC plots
 #' @param EICplots list of arguments passed to EICgeneral()
-#' @param MS1 list of arguments passed to specplot()
-#' @param MS2 list of arguments passed to specplot()
+#' @param MS1 list of arguments passed to \code{\link{specplot2}()}
+#' @param MS2 list of arguments passed to \code{\link{specplot2}()}
 #' @param tree list of arguments passed to plotTree()
 #' @param fragments labels for known fragments, currently not used!
 #' @param cx font size factor
@@ -174,7 +174,7 @@ featureReport <- function(pdf_settings = list(file = "testReport.pdf", width = N
     MS1$cx <- cx
     MS1$mar <- c(2.7,2,4,0.5)
     MS1$ylabshift = 2.2
-    do.call(specplot, MS1)
+    do.call(specplot2, MS1)
   }
   
   if(!is.null(MS2)){
@@ -196,11 +196,11 @@ featureReport <- function(pdf_settings = list(file = "testReport.pdf", width = N
     
     MS2$cx <- cx
     MS2$mar <- c(2.7,2,4,0.5)
-    MS1$ylabshift = 2.2
+    MS2$ylabshift = 2.2
     if(!is.null(MS1)){
       MS2$ylab = ""
       }
-    do.call(specplot, MS2)
+    do.call(specplot2, MS2)
   }
   
   if(!is.null(tree) && !is.null(tree$tree)){

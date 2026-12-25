@@ -36,10 +36,10 @@ QuickPlotsModule <- function(input, output, session, values){
     }
     
     if(input$multidata){
-      intens <- data.frame(sam = rep(sam,nrow(FeatureTable(values)$df[values$featureTables$row_filters,])),
-                           group = rep(group,nrow(FeatureTable(values)$df[values$featureTables$row_filters,])),
+      intens <- data.frame(sam = rep(sam,nrow(FeatureTable(values)$df[rowFilters(values),])),
+                           group = rep(group,nrow(FeatureTable(values)$df[rowFilters(values),])),
                            stringsAsFactors = T)
-      intens$values <- as.vector(t(FeatureTable(values)$df[values$featureTables$row_filters,sam]))
+      intens$values <- as.vector(t(FeatureTable(values)$df[rowFilters(values),sam]))
       
     }else{
       intens <- data.frame(sam,
@@ -68,7 +68,7 @@ QuickPlotsModule <- function(input, output, session, values){
     p <- p + 
       theme_light() +
       ggplot2::ggtitle(if(input$multidata){paste0("Showing data for ",
-                                                  nrow(FeatureTable(values)$df[values$featureTables$row_filters,]),
+                                                  nrow(FeatureTable(values)$df[rowFilters(values),]),
                                                   " features")}
                        else{paste0(
                               "m/z: ",
@@ -96,7 +96,7 @@ QuickPlotsModule <- function(input, output, session, values){
   })
   
   Freeview <- callModule(PlotBrowserModule, "freeview",
-                         reactives = reactive({reactiveValues(PCAtable =FeatureTable(values)$df[values$featureTables$row_filters,],
+                         reactives = reactive({reactiveValues(PCAtable =FeatureTable(values)$df[rowFilters(values),],
                                                               active = T)}),
                          static = list(patterns = list(axis = "",
                                                        color = "",

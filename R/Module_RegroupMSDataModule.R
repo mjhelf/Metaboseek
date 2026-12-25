@@ -30,14 +30,14 @@ RegroupMSDataModule <- function(input,output, session,
   callModule(SaveTableModule, "saveGrouping",
              reactives = reactive({list(df = GroupingTable$liveView,
                                         filename = file.path("MS_data_grouping_", paste0(strftime(Sys.time(),"%Y%m%d_%H%M%S"),"_",SelectMSGrouping$active,".msGrouping")))}),
-             values = reactiveValues(projectData = values$projectData),
+             values = reactiveValues(projectData = projectData(values)),
              static = list(tooltip = "Save Grouping Table",
                            label = "Save",
                            format = c("tsv"))
   )
   
   TableLoader <- callModule(LoadTableModule, "tableLoader",
-                            values = reactiveValues(projectData = values$projectData,
+                            values = reactiveValues(projectData = projectData(values),
                                                     featureTables = NULL),
                             static = list(tooltip = "Load",
                                           label = "Load",
@@ -49,15 +49,15 @@ RegroupMSDataModule <- function(input,output, session,
   )
   
   SelectMSGrouping <- callModule(SelectMSGroupingModule, "selectLayout",
-                                 values = reactiveValues(MSData = values$MSData),
+                                 values = reactiveValues(MSData = MSData(values)),
                                  static = list(editOnly = T)
   )
   
   
   observeEvent(SelectMSGrouping$active,{
 
-          cn <- colnames(values$MSData$layouts[[SelectMSGrouping$active]]$rawgrouptable)
-    GroupingTable$df <- values$MSData$layouts[[SelectMSGrouping$active]]$rawgrouptable[,cn[cn %in% c("File", "Group", "Group2")]]
+          cn <- colnames(MSLayouts(values)[[SelectMSGrouping$active]]$rawgrouptable)
+    GroupingTable$df <- MSLayouts(values)[[SelectMSGrouping$active]]$rawgrouptable[,cn[cn %in% c("File", "Group", "Group2")]]
     
     GroupingTable$update <- !GroupingTable$update
     
@@ -74,7 +74,7 @@ RegroupMSDataModule <- function(input,output, session,
       GroupingTable$df <- TableLoader$df
       GroupingTable$update <- !GroupingTable$update
 
-      values$MSData$layouts[[basename(TableLoader$filename)]] <-  constructRawLayout(TableLoader$df, stem = NULL)  
+      MSLayouts(values)[[basename(TableLoader$filename)]] <-  constructRawLayout(TableLoader$df, stem = NULL)  
       SelectMSGrouping$active <- basename(TableLoader$filename)
       },
       error = function(e){
@@ -94,8 +94,8 @@ RegroupMSDataModule <- function(input,output, session,
   observeEvent(c(input$updateGroups),{
     if(!is.null(GroupingTable$liveView)){
       
-      if(!all(basename(GroupingTable$liveView$File) %in%  basename(names(values$MSData$data)))){
-        internalValues$missingFiles <-  GroupingTable$liveView$File[!basename(GroupingTable$liveView$File) %in%  basename(names(values$MSData$data))]
+      if(!all(basename(GroupingTable$liveView$File) %in%  basename(names(MSrawData(values))))){
+        internalValues$missingFiles <-  GroupingTable$liveView$File[!basename(GroupingTable$liveView$File) %in%  basename(names(MSrawData(values)))]
         showModal(modalDialog(
           p("These MSData files are not currently loaded:"),
           p(paste(basename(internalValues$missingFiles), collapse = ", ")),
@@ -109,17 +109,17 @@ RegroupMSDataModule <- function(input,output, session,
         ))
         
       }else{
-        if(!all(GroupingTable$liveView$File %in%  names(values$MSData$data))){
+        if(!all(GroupingTable$liveView$File %in%  names(MSrawData(values)))){
           fixedTable <- GroupingTable$liveView
-          fixedTable$File <- names(values$MSData$data)[sapply(lapply(basename(GroupingTable$liveView$File), "==", basename(names(values$MSData$data))), which)]
-          values$MSData$layouts[[SelectMSGrouping$active]] <-  constructRawLayout(fixedTable, stem = NULL)  
-          values$MSData$active <- SelectMSGrouping$active
+          fixedTable$File <- names(MSrawData(values))[sapply(lapply(basename(GroupingTable$liveView$File), "==", basename(names(MSrawData(values)))), which)]
+          MSLayouts(values)[[SelectMSGrouping$active]] <-  constructRawLayout(fixedTable, stem = NULL)  
+          activeMSLayout(values) <- SelectMSGrouping$active
           GroupingTable$df <- fixedTable
           GroupingTable$update <- !GroupingTable$update
         }
         
-      values$MSData$layouts[[SelectMSGrouping$active]] <-  constructRawLayout(GroupingTable$liveView, stem = NULL)  
-      values$MSData$active <- SelectMSGrouping$active
+      MSLayouts(values)[[SelectMSGrouping$active]] <-  constructRawLayout(GroupingTable$liveView, stem = NULL)  
+      activeMSLayout(values) <- SelectMSGrouping$active
       }
     }
     
@@ -128,11 +128,11 @@ RegroupMSDataModule <- function(input,output, session,
   observeEvent(input$modalRemoveEntries,{
     removeModal()
     
-    fixedTable  <- GroupingTable$liveView[basename(GroupingTable$liveView$File) %in%  basename(names(values$MSData$data)),]
+    fixedTable  <- GroupingTable$liveView[basename(GroupingTable$liveView$File) %in%  basename(names(MSrawData(values))),]
     if(nrow(fixedTable) > 0){
-      fixedTable$File <- names(values$MSData$data)[sapply(lapply(basename(fixedTable$File), "==", basename(names(values$MSData$data))), which)]
-    values$MSData$layouts[[SelectMSGrouping$active]] <-  constructRawLayout(fixedTable, stem = NULL)  
-    values$MSData$active <- SelectMSGrouping$active
+      fixedTable$File <- names(MSrawData(values))[sapply(lapply(basename(fixedTable$File), "==", basename(names(MSrawData(values)))), which)]
+    MSLayouts(values)[[SelectMSGrouping$active]] <-  constructRawLayout(fixedTable, stem = NULL)  
+    activeMSLayout(values) <- SelectMSGrouping$active
     GroupingTable$df <- fixedTable
     GroupingTable$update <- !GroupingTable$update
     }
@@ -142,7 +142,7 @@ RegroupMSDataModule <- function(input,output, session,
   observeEvent(input$newGroup,{
 
        showModal(modalDialog(
-          textInput(ns("newgroupingname"), "Name of new Grouping scheme:", value = paste0("Grouping", length(values$MSData$layouts)+1)),
+          textInput(ns("newgroupingname"), "Name of new Grouping scheme:", value = paste0("Grouping", length(MSLayouts(values))+1)),
           actionButton(ns("modalNewGroup"), "OK"),
           title = "Make a new grouping scheme",
           easyClose = F,
@@ -156,12 +156,12 @@ RegroupMSDataModule <- function(input,output, session,
   observeEvent(input$modalNewGroup,{
    if(!is.null(input$newgroupingname) && input$newgroupingname != ""){
      
-     grouptable <- data.frame(File = names(values$MSData$data),
-                              Group = rep("G1", length(names(values$MSData$data))),
-                              Group2 = rep("G1", length(names(values$MSData$data))),
+     grouptable <- data.frame(File = names(MSrawData(values)),
+                              Group = rep("G1", length(names(MSrawData(values)))),
+                              Group2 = rep("G1", length(names(MSrawData(values)))),
                               stringsAsFactors = F)
      
-    values$MSData$layouts[[input$newgroupingname]] <-  constructRawLayout(grouptable, stem = NULL) 
+    MSLayouts(values)[[input$newgroupingname]] <-  constructRawLayout(grouptable, stem = NULL) 
     SelectMSGrouping$active <- input$newgroupingname
     
          removeModal()

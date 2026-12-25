@@ -23,14 +23,14 @@ LoadMSDataModule <- function(input,output, session,
   internalValues <- reactiveValues(msLoadTrigger = F)
   
   FileLoader <- callModule(FilePathModule, "loadfiles",
-                           filepaths = reactive({values$GlobalOpts$filePaths}),
+                           filepaths = reactive({GlobalOpts(values)$filePaths}),
                            label = "Load files", description= "Select MS data files (only compatible files are visible)",
                            displayFolder = T,
                            selectFile = T,
-                           pattern = values$GlobalOpts$filePattern)
+                           pattern = GlobalOpts(values)$filePattern)
   
   FolderLoader <- callModule(FilePathModule, "loadfolder",
-                           filepaths = reactive({values$GlobalOpts$filePaths}),
+                           filepaths = reactive({GlobalOpts(values)$filePaths}),
                            label = "Load an entire folder", description= "Select a folder with MS data files",
                            displayFolder = T,
                            selectFile = F,
@@ -77,17 +77,17 @@ LoadMSDataModule <- function(input,output, session,
       #print(folderfiles)
       newfiles <- unique(c(FileLoader$files$datapath, folderfiles))
      # print(newfiles)
-      newfiles <- newfiles[which(!newfiles %in% values$MSData$filelist)]
-      values$MSData$data <- c(values$MSData$data,loadRawM(newfiles, workers = values$GlobalOpts$enabledCores))
-      values$MSData$filelist <- unique(c(values$MSData$filelist, newfiles))
+      newfiles <- newfiles[which(!newfiles %in% MSData(values)$filelist)]
+      MSrawData(values) <- c(MSrawData(values),loadRawM(newfiles, workers = GlobalOpts(values)$enabledCores))
+      MSData(values)$filelist <- unique(c(MSData(values)$filelist, newfiles))
       
-      if(length(values$MSData$filelist)>0){
+      if(length(MSData(values)$filelist)>0){
           
-          if(is.null(values$MSData$MSnExp) || (!is.null(values$MSData$MSnExp) 
-                                        && any(!values$MSData$filelist %in% as.character(values$MSData$MSnExp@phenoData@data$sampleNames)))){
+          if(is.null(MSData(values)$MSnExp) || (!is.null(MSData(values)$MSnExp) 
+                                        && any(!MSData(values)$filelist %in% as.character(MSData(values)$MSnExp@phenoData@data$sampleNames)))){
             
             #will be overwritten every time there is a change in the filelist
-            values$MSData$MSnExp <- MSnbase::readMSData(values$MSData$filelist, pdata = NULL, verbose = F,
+            MSData(values)$MSnExp <- MSnbase::readMSData(MSData(values)$filelist, pdata = NULL, verbose = F,
                                                  centroided. = T,
                                                  smoothed. = NA, mode = "onDisk")
             
@@ -96,23 +96,23 @@ LoadMSDataModule <- function(input,output, session,
         }
         
 
-      if(is.null(values$MSData$layouts)){
-        temp_rawgrouptable <- data.frame(File = values$MSData$filelist, 
-                                         Group = rep("Group 1", length(values$MSData$filelist)),
-                                         Group2 = rep("Group 1", length(values$MSData$filelist)),
+      if(is.null(MSLayouts(values))){
+        temp_rawgrouptable <- data.frame(File = MSData(values)$filelist, 
+                                         Group = rep("Group 1", length(MSData(values)$filelist)),
+                                         Group2 = rep("Group 1", length(MSData(values)$filelist)),
                                          stringsAsFactors = F)
-        values$MSData$layouts[["MS Files"]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = values$MSData$MSnExp)
-        values$MSData$index = unique(c("MS Files",values$MSData$index))
-        values$MSData$active = "MS Files"
+        MSLayouts(values)[["MS Files"]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = MSData(values)$MSnExp)
+        MSData(values)$index = unique(c("MS Files",MSData(values)$index))
+        activeMSLayout(values) = "MS Files"
       }else{
-        msfNum <- length(grep("MS Files",names(values$MSData$layouts)))
-        temp_rawgrouptable <- data.frame(File = values$MSData$filelist,
-                                         Group = rep("Group 1", length(values$MSData$filelist)),
-                                         Group2 = rep("Group 1", length(values$MSData$filelist)),
+        msfNum <- length(grep("MS Files",names(MSLayouts(values))))
+        temp_rawgrouptable <- data.frame(File = MSData(values)$filelist,
+                                         Group = rep("Group 1", length(MSData(values)$filelist)),
+                                         Group2 = rep("Group 1", length(MSData(values)$filelist)),
                                          stringsAsFactors = F)
-        values$MSData$layouts[[paste0("MS Files ",msfNum+1)]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = values$MSData$MSnExp)
-        values$MSData$index = unique(c(paste0("MS Files ",msfNum+1),values$MSData$index))
-        values$MSData$active = paste0("MS Files ",msfNum+1)
+        MSLayouts(values)[[paste0("MS Files ",msfNum+1)]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = MSData(values)$MSnExp)
+        MSData(values)$index = unique(c(paste0("MS Files ",msfNum+1),MSData(values)$index))
+        activeMSLayout(values) = paste0("MS Files ",msfNum+1)
         
       }
       

@@ -44,7 +44,7 @@ FilterModule <- function(input,output, session,
   observeEvent(input$activecheck,{
     
     internalValues$active <- input$activecheck
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
     
   })
@@ -54,7 +54,7 @@ FilterModule <- function(input,output, session,
   observeEvent(input$nacheck,{
     
     internalValues$excludeNAs <- input$nacheck
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
     
   })
@@ -85,8 +85,8 @@ FilterModule <- function(input,output, session,
     
     div(title = tooltip,
     selectizeInput(ns('colsel'), static$lab,
-                                            choices = values$MultiFilter$colnames,
-                                            selected = if(is.null(internalValues$colSelected) || !internalValues$colSelected %in% values$MultiFilter$colnames){NULL}else{internalValues$colSelected},
+                                            choices = MultiFilter(values)$colnames,
+                                            selected = if(is.null(internalValues$colSelected) || !internalValues$colSelected %in% MultiFilter(values)$colnames){NULL}else{internalValues$colSelected},
                                             multiple = F,
                    options = list(maxOptions = 10000))
     )
@@ -95,7 +95,7 @@ FilterModule <- function(input,output, session,
   observeEvent(input$colsel,{
     
     internalValues$colSelected <- input$colsel
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
   })
   
@@ -129,7 +129,7 @@ FilterModule <- function(input,output, session,
   
   observeEvent(input$minsel,{
     internalValues$minSel <- input$minsel
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
   })
   
@@ -142,7 +142,7 @@ FilterModule <- function(input,output, session,
   
   observeEvent(input$maxsel,{
     internalValues$maxSel <- input$maxsel
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
   })
   
@@ -155,7 +155,7 @@ FilterModule <- function(input,output, session,
   
   observeEvent(input$modesel,{
     internalValues$modeSel <- input$modesel
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
   })
   
@@ -168,7 +168,7 @@ FilterModule <- function(input,output, session,
   observeEvent(input$txtsel,{   
     internalValues$txtSel <- input$txtsel
 
-    values$MultiFilter$outdated <- T
+    MultiFilter(values)$outdated <- T
     
   })
   

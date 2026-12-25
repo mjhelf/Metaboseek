@@ -18,15 +18,15 @@
 #' 
 TableUpdateChunk <- function(){
     eval.parent(quote({
-        if(!is.null(values$featureTables)
-           && !is.null(values$featureTables$Maintable) 
-           && values$featureTables$Maintable$hasUpdates){
-            if((!is.null(values$featureTables$tables[[values$featureTables$active]]$editable) 
-                && values$featureTables$tables[[values$featureTables$active]]$editable)
-               || is.null(values$featureTables$Maintable$liveView$comments) ){
-                values$featureTables$tables[[values$featureTables$active]]$df[row.names(values$featureTables$Maintable$liveView),colnames(values$featureTables$Maintable$liveView)] <- values$featureTables$Maintable$liveView
+        if(!is.null(featureTables(values))
+           && !is.null(MainTable(values)) 
+           && MainTable(values)$hasUpdates){
+            if((!is.null(FeatureTable(values)$editable) 
+                && FeatureTable(values)$editable)
+               || is.null(MainTable(values)$liveView$comments) ){
+                FeatureTable(values)$df[row.names(MainTable(values)$liveView),colnames(MainTable(values)$liveView)] <- MainTable(values)$liveView
             }else{
-                values$featureTables$tables[[values$featureTables$active]]$df[row.names(values$featureTables$Maintable$liveView),"comments"] <- values$featureTables$Maintable$liveView$comments
+                FeatureTable(values)$df[row.names(MainTable(values)$liveView),"comments"] <- MainTable(values)$liveView$comments
             }
         }
         
@@ -436,10 +436,10 @@ mergeMSold <- function(speclist,
     }
     
     #how many spectra contain each peak?
-    res$counts <- BiocGenerics::ncol(res$mz) - BiocGenerics::rowSums(is.na(res$mz))
+    res$counts <- ncol(res$mz) - rowSums(is.na(res$mz))
     
-    res$merged <- as.matrix(data.frame(mz = BiocGenerics::rowSums(res$mz*res$intensity, na.rm = T)/BiocGenerics::rowSums(res$intensity, na.rm = T),
-                                       intensity = BiocGenerics::rowSums(res$intensity, na.rm = T)/BiocGenerics::ncol(res$mz)
+    res$merged <- as.matrix(data.frame(mz = rowSums(res$mz*res$intensity, na.rm = T)/rowSums(res$intensity, na.rm = T),
+                                       intensity = rowSums(res$intensity, na.rm = T)/ncol(res$mz)
     ))
     
     #order all data in ascending average mz order:

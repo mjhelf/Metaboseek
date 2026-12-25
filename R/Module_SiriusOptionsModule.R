@@ -15,7 +15,7 @@ SiriusOptionsModule <- function(input,output, session, values){
   ns <- NS(session$ns(NULL))
   
   SiriusFolder <- callModule(FilePathModule, "siriusFolder",
-                             filepaths = reactive({values$GlobalOpts$filePaths}),
+                             filepaths = reactive({GlobalOpts(values)$filePaths}),
                              label = "Sirius Folder", description= "Select folder that contains the sirius executable (sirius-console-64.exe or sirius in linux/macOS)",
                              displayFolder = T)
   
@@ -27,8 +27,8 @@ SiriusOptionsModule <- function(input,output, session, values){
     fluidRow(
       column(1,
              selectizeInput(ns("selDB"), "Database:",
-                            choices = values$GlobalOpts$SiriusDBoptions,
-                            selected = values$GlobalOpts$SiriusDBselected)),
+                            choices = GlobalOpts(values)$SiriusDBoptions,
+                            selected = GlobalOpts(values)$SiriusDBselected)),
       column(1,
              selectizeInput(ns("selIon"),
                             "Ion", 
@@ -38,23 +38,23 @@ SiriusOptionsModule <- function(input,output, session, values){
                                            "[M+Na]+" = "[M+Na]+",
                                            "[M-H}-" = "[M-H]-",
                                            "[M+Cl]-" = "[M+Cl]-"), 
-                            selected = values$GlobalOpts$SiriusSelIon)),
+                            selected = GlobalOpts(values)$SiriusSelIon)),
       column(1,
              checkboxInput(ns("checkFinger"), "Get FingerID",
-                           value = values$GlobalOpts$SiriusCheckFinger)),
+                           value = GlobalOpts(values)$SiriusCheckFinger)),
       column(1,
              checkboxInput(ns("useMS1"), "Use MS1 spectrum", 
-                           value = values$GlobalOpts$SiriusUseMS1)),
+                           value = GlobalOpts(values)$SiriusUseMS1)),
       
       column(2,
              selectizeInput(ns("selInstrument"), "Instrument",
                             choices = list("Orbitrap" = "orbitrap", 
                                            "QTOF" = "qtof", 
                                            "FT-ICR" = "fticr"),
-                            selected = values$GlobalOpts$SiriusSelInstrument)),
+                            selected = GlobalOpts(values)$SiriusSelInstrument)),
       column(2, 
              textInput(ns("elements"), "Allow elements:",
-                       value = values$GlobalOpts$SiriusElements)),
+                       value = GlobalOpts(values)$SiriusElements)),
       column(4,
              FilePathModuleUI(ns("siriusFolder")))
     )
@@ -63,47 +63,47 @@ SiriusOptionsModule <- function(input,output, session, values){
   
   # observeEvent(input$selCharge,{
   #   
-  #   values$GlobalOpts$selCharge <- input$selCharge
+  #   GlobalOpts(values)$selCharge <- input$selCharge
   #   
   # })
   observeEvent(input$selIon,{
     
-    values$GlobalOpts$SiriusSelIon <- input$selIon
+    GlobalOpts(values)$SiriusSelIon <- input$selIon
     MseekOptions(SiriusSelIon = input$selIon)
   })
   
   observeEvent(input$selDB,{
     
-    values$GlobalOpts$SiriusDBselected <- input$selDB
+    GlobalOpts(values)$SiriusDBselected <- input$selDB
     MseekOptions(SiriusDBselected = input$selDB)
   })
   
   observeEvent(input$useMS1,{
     
-    values$GlobalOpts$SiriusUseMS1 <- input$useMS1
+    GlobalOpts(values)$SiriusUseMS1 <- input$useMS1
     # MseekOptions(SiriusElements = input$elements)
   })
   
   
   observeEvent(input$checkFinger,{
     
-    values$GlobalOpts$SiriusCheckFinger <- input$checkFinger
+    GlobalOpts(values)$SiriusCheckFinger <- input$checkFinger
     MseekOptions(SiriusCheckFinger = input$checkFinger)
   })
   observeEvent(input$selInstrument,{
     
-    values$GlobalOpts$SiriusSelInstrument <- input$selInstrument
+    GlobalOpts(values)$SiriusSelInstrument <- input$selInstrument
     MseekOptions(SiriusSelInstrument = input$selInstrument)
   })
   observeEvent(input$elements,{
     
-    values$GlobalOpts$SiriusElements <- input$elements
+    GlobalOpts(values)$SiriusElements <- input$elements
     MseekOptions(SiriusElements = input$elements)
   })
   
   observeEvent(SiriusFolder$dir,{
     if(length(SiriusFolder$dir) > 0 && !is.na(SiriusFolder$dir)){
-      values$GlobalOpts$siriusFolder <- SiriusFolder$dir
+      GlobalOpts(values)$siriusFolder <- SiriusFolder$dir
       MseekOptions(siriusFolder=SiriusFolder$dir)
     }
   }, ignoreInit =T)

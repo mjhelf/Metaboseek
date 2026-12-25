@@ -21,8 +21,8 @@ TableAnalysisModule <- function(input,output, session, values,
   ns <- NS(session$ns(NULL))
   
   FindMS2 <- callModule(FindMS2ScansModule, "findms2",
-                        values = reactiveValues(featureTables = values$featureTables,
-                                                MSData = values$MSData),
+                        values = reactiveValues(featureTables = featureTables(values),
+                                                MSData = MSData(values)),
                         static = list(tooltip = "Find MS2 scans for all parent m/zs in feature table",
                                       label = "Find MS2 scans")
   )
@@ -57,9 +57,9 @@ TableAnalysisModule <- function(input,output, session, values,
   # ignoreNULL = FALSE,
   # ignoreInit = FALSE)
   # 
-  observeEvent(values$featureTables,{
-    internalValues$normalize <- is.null(values$featureTables)
-    internalValues$useNormalized <- is.null(values$featureTables)
+  observeEvent(featureTables(values),{
+    internalValues$normalize <- is.null(featureTables(values))
+    internalValues$useNormalized <- is.null(featureTables(values))
     
     
   }, once = T)
@@ -147,13 +147,13 @@ TableAnalysisModule <- function(input,output, session, values,
    
    
   output$ctrlSelect <- renderUI({selectizeInput(ns('selctrl'), 'Select control group',
-                                                choices = if(!is.null(values$featureTables)){c(values$featureTables$tables[[values$featureTables$active]]$gNames)}else{reactives()$fileGrouping$Group},
-                                                selected = isolate({if(!is.null(values$featureTables)){values$featureTables$tables[[values$featureTables$active]]$ctrlGroups}else{internalValues$controlGroups}}),
+                                                choices = if(!is.null(featureTables(values))){c(FeatureTable(values)$gNames)}else{reactives()$fileGrouping$Group},
+                                                selected = isolate({if(!is.null(featureTables(values))){FeatureTable(values)$ctrlGroups}else{internalValues$controlGroups}}),
                                                 multiple = F,
                                                 options = list(maxOptions = 10000))})
   observeEvent(input$selctrl,{
-    if(!is.null(values$featureTables)){
-      values$featureTables$tables[[values$featureTables$active]]$ctrlGroups <- input$selctrl}
+    if(!is.null(featureTables(values))){
+      FeatureTable(values)$ctrlGroups <- input$selctrl}
     
     internalValues$controlGroups <- input$selctrl
   })
@@ -201,11 +201,11 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
   
   output$normSource <- renderUI({
     tempitem <- 'filteredTable'
-    names(tempitem) <- paste0(names(values$featureTables$index)[values$featureTables$index == activeFT(values)], " (Filters applied)")
+    names(tempitem) <- paste0(names(FTindex(values))[FTindex(values) == activeFT(values)], " (Filters applied)")
     
   div(title = "Use intensity columns from this table for normalization.\nWill use the NON-normalized columns to calculate normalization factors and ignore 0 and NA values.\nNeeds to have the same intensity column names as the currently active Feature Table.",
       selectizeInput(ns("normalizationSource"), "Normalization Source Table",
-                     choices = c(tempitem, values$featureTables$index),
+                     choices = c(tempitem, FTindex(values)),
                      selected = activeFT(values))
   )
   })
@@ -244,7 +244,7 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
           if(!length(internalValues$normalizationSource) 
              || internalValues$normalizationSource == activeFT(values)){
             nfrom <- NULL
-          }else if(internalValues$normalizationSource %in% values$featureTables$index){
+          }else if(internalValues$normalizationSource %in% FTindex(values)){
           nfrom <- FeatureTable(values,
                                 tableID = internalValues$normalizationSource)
           }else if(internalValues$normalizationSource == "filteredTable"){
@@ -265,7 +265,7 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
                    transformation = if(internalValues$logNormalized){"log10"}else{NULL})
        
         FeatureTable(values) <- analyzeFT(object = FeatureTable(values),
-                                          MSData = values$MSData$data,
+                                          MSData = MSrawData(values),
                                           param = FTAnalysisParam(analyze = c(internalValues$analysesSelected, internalValues$analysesSelected2), 
                                                                   normalize = internalValues$normalize,
                                                                   useNormalized = internalValues$useNormalized,
@@ -275,19 +275,19 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
                                                                   zeroReplacement = internalValues$zeroReplacement,
                                                                   replaceNAs = internalValues$replaceNAs,
                                                                   
-                                                                  .files = if(length(values$MSData$layouts[[values$MSData$active]]$filelist)){
-                                                                      values$MSData$layouts[[values$MSData$active]]$filelist
+                                                                  .files = if(length(MSLayout(values)$filelist)){
+                                                                      MSLayout(values)$filelist
                                                                       }else{
                                                                           character()
                                                                           },
-                                                                  ppm = if(!is.null(values$MSData$data)){values$MSData$layouts[[values$MSData$active]]$settings$ppm}else{5},
+                                                                  ppm = if(!is.null(MSrawData(values))){MSLayout(values)$settings$ppm}else{5},
                                                                   controlGroup = internalValues$controlGroups,
-                                                                  p.adjust.method = values$GlobalOpts$p.adjust.method,
+                                                                  p.adjust.method = GlobalOpts(values)$p.adjust.method,
                                                                   numClusters = internalValues$numClusters,
                                                                   mzMatchParam = list(db = internalValues$dbselected,
                                                                                       ppm = 5,
                                                                                       mzdiff = 0.001),
-                                                                  workers = values$GlobalOpts$enabledCores
+                                                                  workers = GlobalOpts(values)$enabledCores
                                                                   ))
         
         errorIndices <- which(sapply(processHistory(FeatureTable(values)), hasError))
@@ -435,7 +435,7 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
   output$NormInfoText <- renderPrint({FeatureTable(values)$normalizationFactors})
   
   output$NormalizationInfo <- renderUI({
-    if(!is.null(values$featureTables)){
+    if(!is.null(featureTables(values))){
     tagList(
     fluidRow(
     p('Normalization Factors:')),
@@ -448,13 +448,13 @@ selectizeInput(ns('selAna2'), 'Select MS-data dependent analyses',
   
   observe({
     toggle(id = 'seldbs', condition = "mzMatch" %in% internalValues$analysesSelected)
-    #toggle(id = "intensSettings", condition = !is.null(values$featureTables))
+    #toggle(id = "intensSettings", condition = !is.null(featureTables(values)))
     toggle(id = 'claraClusters', condition = "clara_cluster" %in% internalValues$analysesSelected)
-    toggle(id = 'analyzeButton', condition = !is.null(values$featureTables))
-   # toggle(id = 'peakpickMod', condition = !is.null(values$featureTables$Maintable) && !is.null(values$featureTables) && !is.null(values$MSData))
-  #  toggle(id = 'getintmod', condition = !is.null(values$featureTables$Maintable) && !is.null(values$featureTables) && !is.null(values$MSData))
+    toggle(id = 'analyzeButton', condition = !is.null(featureTables(values)))
+   # toggle(id = 'peakpickMod', condition = !is.null(MainTable(values)) && !is.null(featureTables(values)) && !is.null(MSData(values)))
+  #  toggle(id = 'getintmod', condition = !is.null(MainTable(values)) && !is.null(featureTables(values)) && !is.null(MSData(values)))
     
-    toggle(id = 'advancedana', condition = !is.null(values$featureTables) && !is.null(values$featureTables$Maintable))
+    toggle(id = 'advancedana', condition = !is.null(featureTables(values)) && !is.null(MainTable(values)))
     
   })
   

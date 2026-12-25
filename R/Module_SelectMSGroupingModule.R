@@ -19,12 +19,12 @@ SelectMSGroupingModule <- function(input,output, session, values,
                                    active = NULL)
   
   output$activeTable <- renderUI({
-    if(is.null(values$MSData$layouts)){
+    if(is.null(MSLayouts(values))){
       p("No MS data loaded")
     }else{
     selectizeInput(ns('activegrouping'), 'Active MS Grouping', 
-                   selected = if(static$editOnly){internalValues$active}else{values$MSData$active}, 
-                   choices = names(values$MSData$layouts),
+                   selected = if(static$editOnly){internalValues$active}else{activeMSLayout(values)}, 
+                   choices = names(MSLayouts(values)),
                    multiple = FALSE)
     }
   })  
@@ -33,7 +33,7 @@ SelectMSGroupingModule <- function(input,output, session, values,
     if(static$editOnly){
     internalValues$active <- input$activegrouping
     }else{
-    values$MSData$active <- input$activegrouping
+    activeMSLayout(values) <- input$activegrouping
 }
   })
   

@@ -30,18 +30,18 @@ UploadTableModule <- function(input,output, session,
                  tryCatch({
                    
                    #handling loading of a featureTable
-                   if(!is.null(values$featureTables)){
+                   if(!is.null(featureTables(values))){
                      
                      withProgress(message = 'Please wait!', detail = "Importing Feature Table", value = 0.6, {
                      
                          
-                     # values$featureTables$tables[[values$featureTables$active]] <- updateFTgrouping(values$featureTables$tables[[values$featureTables$active]],
+                     # FeatureTable(values) <- updateFTgrouping(FeatureTable(values),
                      #                                                                                NULL)
-                                          tabid <- paste0("table",length(values$featureTables$tables))
+                                          tabid <- paste0("table",length(FTlist(values)))
                             
                                           if(grepl('\\.[Mm][Ss][Kk][Ff][Tt]$',input$file1$datapath)[1]){
                                               
-                                              values$featureTables$tables[[tabid]] <- loadMseekFT(input$file1$datapath)
+                                              FTlist(values)[[tabid]] <- loadMseekFT(input$file1$datapath)
                                               
                                               }else{
                                           
@@ -76,7 +76,7 @@ UploadTableModule <- function(input,output, session,
                                           }
                                           incProgress(0.3, detail = "Formatting Feature Table")
                                           
-                     values$featureTables$tables[[tabid]] <- buildMseekFT(feats,
+                     FTlist(values)[[tabid]] <- buildMseekFT(feats,
                                                                             mzcol= "mz", #column in df with mz values (columnname)
                                                                             rtcol= "rt", #column in df with mz values (columnname)
                                                                             commentcol = "comments",
@@ -88,8 +88,8 @@ UploadTableModule <- function(input,output, session,
                      
                                               }
                      
-                     values$featureTables$index <- updateFTIndex(values$featureTables$tables)
-                     values$featureTables$active <- tabid
+                     FTindex(values) <- updateFTIndex(FTlist(values))
+                     activeFT(values) <- tabid
                      })
                      removeModal()
                    }

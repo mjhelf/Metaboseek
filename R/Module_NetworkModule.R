@@ -57,10 +57,10 @@ NetworkModule <- function(input,output, session,
     )
     
     callModule(MseekHistoryWidget, "nethistory", FT = reactive({
-        if(length(values$Networks)
+        if(length(Networks(values))
            && length(internalValues$active)
-           && internalValues$active %in% names(values$Networks)){
-        values$Networks[[internalValues$active]]
+           && internalValues$active %in% names(Networks(values))){
+        Networks(values)[[internalValues$active]]
         }else{NULL}
         
         }),
@@ -74,7 +74,7 @@ NetworkModule <- function(input,output, session,
         if(!static$noSelection){
             selectizeInput(ns('activeNetwork'), 'Show Network', 
                            selected = input$activeNetwork, 
-                           choices = names(values$Networks)[names(values$Networks) != "numNetworks"],
+                           choices = names(Networks(values))[names(Networks(values)) != "numNetworks"],
                            multiple = FALSE,
                            options = list(maxOptions = 10000))
         }
@@ -86,28 +86,28 @@ NetworkModule <- function(input,output, session,
         }
     })
     
-   observe({if(length(values$Networks)
+   observe({if(length(Networks(values))
                               && length(internalValues$active)){
-       internalValues$regChange <-  MseekHash(values$Networks[[internalValues$active]])
+       internalValues$regChange <-  MseekHash(Networks(values)[[internalValues$active]])
         }else{
             internalValues$regChange <- "nothing"}})
     
     observeEvent(internalValues$regChange,{
        
-        #values$Networks[[internalValues$active]],{#c(internalValues$active),{
-        if(!is.null(values$Networks) 
-           && length(names(values$Networks)[names(values$Networks) != "numNetworks"]) > 0
+        #Networks(values)[[internalValues$active]],{#c(internalValues$active),{
+        if(!is.null(Networks(values)) 
+           && length(names(Networks(values))[names(Networks(values)) != "numNetworks"]) > 0
            # && !is.null(internalValues$active) 
            # && internalValues$active != ""
-           # && !is.null(values$Networks[[internalValues$active]]$graph)
+           # && !is.null(Networks(values)[[internalValues$active]]$graph)
         ){
             
             if(is.null(internalValues$active) 
                || is.na(internalValues$active)
                || internalValues$active == ""
-               || is.null(values$Networks[[internalValues$active]]$graph)){
+               || is.null(Networks(values)[[internalValues$active]]$graph)){
                 
-                internalValues$active <- names(values$Networks)[names(values$Networks) != "numNetworks"][1]
+                internalValues$active <- names(Networks(values))[names(Networks(values)) != "numNetworks"][1]
                 
             }
             internalValues$marker = NULL #selected peak with $mz and $intensity
@@ -121,8 +121,8 @@ NetworkModule <- function(input,output, session,
             internalValues$vlabcolfactors = NULL
             internalValues$markgroups = NULL
             
-            internalValues$tables <- values$Networks[[internalValues$active]]$tables
-            internalValues$graph <- values$Networks[[internalValues$active]]$graph
+            internalValues$tables <- Networks(values)[[internalValues$active]]$tables
+            internalValues$graph <- Networks(values)[[internalValues$active]]$graph
             
             
             
@@ -140,9 +140,9 @@ NetworkModule <- function(input,output, session,
             #         
             #     }else{
                     #generate the initial layout if needed
-                  #  res <- layout_components_qgraph(internalValues$graph, eval(parse(text = values$GlobalOpts$graph.layouts.selected)))# qgraph::qgraph.layout.fruchtermanreingold)
+                  #  res <- layout_components_qgraph(internalValues$graph, eval(parse(text = GlobalOpts(values)$graph.layouts.selected)))# qgraph::qgraph.layout.fruchtermanreingold)
                     
-                    internalValues$layouts <- values$Networks[[internalValues$active]]$graphLayouts
+                    internalValues$layouts <- Networks(values)[[internalValues$active]]$graphLayouts
                 
                      internalValues$activelayout$graph <- internalValues$graph
    
@@ -247,21 +247,21 @@ NetworkModule <- function(input,output, session,
             fluidRow(
                 
                 selectizeInput(ns('selectedLayout'), 'Network Layout',
-                               selected = values$GlobalOpts$graph.layouts.selected,
-                               choices = values$GlobalOpts$graph.layouts.available,
+                               selected = GlobalOpts(values)$graph.layouts.selected,
+                               choices = GlobalOpts(values)$graph.layouts.available,
                                multiple = FALSE)
             )
             )
         }
     })
    observeEvent(input$selectedLayout,{
-       values$GlobalOpts$graph.layouts.selected <- input$selectedLayout
+       GlobalOpts(values)$graph.layouts.selected <- input$selectedLayout
            })
    
-   observeEvent(values$GlobalOpts$graph.layouts.selected,{
-       if(length(internalValues$active) && internalValues$active %in% names(values$Networks)){
-       values$Networks[[internalValues$active]] <- setLayout(values$Networks[[internalValues$active]],
-                                                             layoutFunction = values$GlobalOpts$graph.layouts.selected )
+   observeEvent(GlobalOpts(values)$graph.layouts.selected,{
+       if(length(internalValues$active) && internalValues$active %in% names(Networks(values))){
+       Networks(values)[[internalValues$active]] <- setLayout(Networks(values)[[internalValues$active]],
+                                                             layoutFunction = GlobalOpts(values)$graph.layouts.selected )
        }
    })
    
@@ -622,8 +622,8 @@ NetworkModule <- function(input,output, session,
                 
             } else {
                 #switch back into overview mode on doubleclick in subgraph if full xy range is shown in current plot
-                if(internalValues$xrange == internalValues$maxxrange
-                   && internalValues$yrange == internalValues$maxyrange
+                if(all(internalValues$xrange == internalValues$maxxrange)
+                   && all(internalValues$yrange == internalValues$maxyrange)
                    && !internalValues$overview){
                     
                     internalValues$activelayout$graph <- internalValues$graph
@@ -724,8 +724,8 @@ NetworkModule <- function(input,output, session,
             
         } else {
             #switch back into overview mode on doubleclick in subgraph if full xy range is shown in current plot
-            if(internalValues$xrange == internalValues$maxxrange
-               && internalValues$yrange == internalValues$maxyrange
+            if(all(internalValues$xrange == internalValues$maxxrange)
+               && all(internalValues$yrange == internalValues$maxyrange)
                && !internalValues$overview){
                 
                 internalValues$activelayout$graph <- internalValues$graph

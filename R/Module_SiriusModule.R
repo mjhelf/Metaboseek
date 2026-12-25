@@ -37,13 +37,13 @@ SiriusModule <- function(input,output, session,
   rfr <- reactiveFileReader(1500,
                             NULL,
                             file.path(.MseekOptions$siriusFolder,
-                                      #values$GlobalOpts$siriusFolder,
+                                      #GlobalOpts(values)$siriusFolder,
                                       "Metaboseek", "index.csv"),
                             fread,
                             stringsAsFactors = F)
   
   observe({
-    if(!is.null(values$GlobalOpts$siriusFolder)){
+    if(!is.null(GlobalOpts(values)$siriusFolder)){
      # print(rfr())
     internalValues$siriusIndex <- tryCatch({
       as.data.frame(rfr(), stringsAsFactors = F)
@@ -102,7 +102,7 @@ SiriusModule <- function(input,output, session,
     if(!is.null(SirBrowser$selected_rows) && !is.null(SirBrowser$liveView)){
 
       tryCatch({
-              internalValues$activeSirius <- getSirius(file.path(values$GlobalOpts$siriusFolder, "Metaboseek"),
+              internalValues$activeSirius <- getSirius(file.path(GlobalOpts(values)$siriusFolder, "Metaboseek"),
                                                        hash = SirBrowser$liveView[SirBrowser$selected_rows[1],"hash"],
                                                        ts = SirBrowser$liveView[SirBrowser$selected_rows[1],"timestamp"])
 
@@ -288,7 +288,7 @@ SiriusModule <- function(input,output, session,
   output$smileplot <- renderPlot({
       if(!is.null(internalValues$activeStructure)
                   && !is.null(internalValues$activeStructure$smiles)){
-      if(values$GlobalOpts$rcdk.installed){
+      if(GlobalOpts(values)$rcdk.installed){
       plotSMILE(internalValues$activeStructure$smiles, depictor = internalValues$depictor)
           
       }else{

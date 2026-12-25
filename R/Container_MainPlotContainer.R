@@ -17,15 +17,14 @@ MainPlotContainer <- function(input,output, session,
   
   
       callModule(RegroupMSDataModule, "regroupms",
-                          values = reactiveValues(MSData = values$MSData,
-                                                  projectData = values$projectData))
+                          values = reactiveValues(MSData = MSData(values),
+                                                  projectData = projectData(values)))
   
   GroupedEICs <- callModule(GroupedEICModule, "groupedeics",
-                            values = reactiveValues(projectData = values$projectData,
-                                                    featureTables = values$featureTables,
-                                                    MSData = values$MSData,
-                                                    GlobalOpts = values$GlobalOpts),
-                            keys = reactive({values$GlobalOpts$keyinput.keydown})
+                            values = reactiveValues(projectData = projectData(values),
+                                                    featureTables = featureTables(values),
+                                                    MSData = MSData(values),
+                                                    GlobalOpts = GlobalOpts(values))
   )
   
   
@@ -38,61 +37,47 @@ MainPlotContainer <- function(input,output, session,
   
   #### MS2Browsewr #####
   MS2Browser <- callModule(MS2BrowserModule, 'MS2B', 
-                           values = reactiveValues(featureTables = values$featureTables,
-                                                   MSData = values$MSData,
-                                                   GlobalOpts = values$GlobalOpts,
-                                                   projectData = values$projectData),
-                           keys = reactive({values$GlobalOpts$keyinput.keydown}))
+                           values = reactiveValues(featureTables = featureTables(values),
+                                                   MSData = MSData(values),
+                                                   GlobalOpts = GlobalOpts(values),
+                                                   projectData = projectData(values)),
+                           keys = reactive({GlobalOpts(values)$keyinput.keydown}))
   #### interactiveView #####
   MultiEICout <- callModule(MultiEICmodule,"MultiE", values)
   
-  iSpec2 <- callModule(MultiSpecmodule,"Spec2", tag = ns("Spec2"), 
-                       set = reactive({
-                         
-                         
-                         list(spec = list(xrange = if(length(MultiEICout$currentView$controls$mz) < 1 || is.na(MultiEICout$currentView$controls$mz)){
-                           NULL}
-                           else{c(MultiEICout$currentView$controls$mz-10,MultiEICout$currentView$controls$mz+10)},
-                           yrange = NULL,
-                           maxxrange = NULL,
-                           maxyrange = NULL,
-                           sel = if(length(MultiEICout$currentView$controls$marker$file) < 1 || is.na(MultiEICout$currentView$controls$marker$file) ){
-                             NULL}
-                           else{list(File = MultiEICout$currentView$controls$marker$file,
-                                     scan = MultiEICout$currentView$controls$marker$scan,
-                                     rt = MultiEICout$currentView$controls$marker$rt*60)},
-                           data = NULL,
-                           mz = MultiEICout$currentView$controls$mz,
-                           MS2 = F),
-                           layout = list(lw = 1,
-                                         cex = 1.5,
-                                         controls = F,
-                                         ppm = values$GlobalOpts$PPMwindow,
-                                         active =T,
-                                         highlights = NULL,
-                                         height = 350),
-                           msdata = values$MSData$data)
-                       }), 
-                       keys = reactive({values$GlobalOpts$keyinput.keydown}),
-                       static = list(title = "MS spectra")
+  callModule(MultiSpecmodule,"Spec2", 
+             values = reactiveValues(MSData = MSData(values),
+                                     GlobalOpts = GlobalOpts(values)),
+             reactives = reactive({
+               
+               controls <- MultiEICout$currentView$controls
+               
+               if(length(controls$marker$file) < 1 || is.na(controls$marker$file)){
+                 return(NULL)
+               }
+               
+               list(scantable = data.frame(file = controls$marker$file,
+                                           scan = controls$marker$scan,
+                                           stringsAsFactors = F),
+                    type = "ms1",
+                    k = 20,
+                    xrange = if(length(controls$mz) < 1 || is.na(controls$mz)){NULL}
+                    else{c(controls$mz-10, controls$mz+10)},
+                    markermz = controls$mz)
+             }),
+             layout = reactive({list(ppm = GlobalOpts(values)$PPMwindow)}),
+             static = list(title = "MS spectra")
   )
   
   callModule(PcaViewModule, "pcaviewfeatures",
-                                values = reactiveValues(featureTables = values$featureTables)
+                                values = reactiveValues(featureTables = featureTables(values))
   )
   
-      callModule(VennDiagramModule, "venndiagrams", values = reactiveValues(featureTables = values$featureTables,
-                                                                           GlobalOpts = values$GlobalOpts))
+      callModule(VennDiagramModule, "venndiagrams", values = reactiveValues(featureTables = featureTables(values),
+                                                                           GlobalOpts = GlobalOpts(values)))
   
-  ###TODO: remove return values. currently returns modules with SpecModule for mzquerymodule
-  internalValues <- reactiveValues(#RegroupMS = RegroupMS,
-                                   GroupedEICs = GroupedEICs,
-                                   MS2Browser = MS2Browser,
-                                   #MultiEICout = MultiEICout,
-                                   iSpec2 = iSpec2#,
-                                   #PcaViewFeatures = PcaViewFeatures,
-                                   #VennDiagrams = VennDiagrams
-                                   )
+  internalValues <- reactiveValues(GroupedEICs = GroupedEICs,
+                                   MS2Browser = MS2Browser)
 
   return(internalValues)
   

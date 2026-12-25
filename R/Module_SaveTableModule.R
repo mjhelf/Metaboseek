@@ -29,9 +29,9 @@ SaveTableModule <- function(input,output, session,
   })
   
   output$fileWarning <- renderUI({
-    if(!is.null(values$projectData$projectFolder) && !is.null(input$tabname)){
+    if(!is.null(projectFolder(values)) && !is.null(input$tabname)){
       if(
-        file.exists(file.path(values$projectData$projectFolder,
+        file.exists(file.path(projectFolder(values),
                               file.path(dirname(reactives()$filename),
                                         if(!is.null(input$selFormat) && input$selFormat == "instrumentList"){paste0(input$tabname,".txt")}
                                         else{input$tabname})))
@@ -80,9 +80,9 @@ SaveTableModule <- function(input,output, session,
                    )
                  ),
                  fluidRow(
-                   if(length(values$featureTables$Maintable$order)>5000){
+                   if(length(MainTable(values)$order)>5000){
                      p("Warning: This table has",
-                       length(values$featureTables$Maintable$order),
+                       length(MainTable(values)$order),
                        "rows. Thermo software will only accept up to 5000 rows in an inclusion list.",
                        style = "color:#ff1111;")
                    }
@@ -94,7 +94,7 @@ SaveTableModule <- function(input,output, session,
   
   observeEvent(input$savetable,{
     
-    if(!is.null(values$featureTables)){
+    if(!is.null(featureTables(values))){
         updateFT(values)
     }
     
@@ -132,7 +132,7 @@ SaveTableModule <- function(input,output, session,
                            actionButton(ns("modalProjectFolder"),
                                         "Save locally"))),
                    fluidRow(
-                       if(!is.null(values$featureTables)
+                       if(!is.null(featureTables(values))
                           && "mskFT" %in% static$allowformats){
                    div( title = "Also save as .mskFT file when saving to a Project Folder (in addition to inclusion list or .csv format.
                                  .mskFT files retain process history and grouping information.",
@@ -170,16 +170,16 @@ SaveTableModule <- function(input,output, session,
       tryCatch({
       if(!is.null(input$selFormat) && input$selFormat == "mskFT"){
           
-          if(length(values$featureTables$Maintable$sortCheck) 
-                    && values$featureTables$Maintable$sortCheck){
-             srt <-  values$featureTables$Maintable$sortBy
+          if(length(MainTable(values)$sortCheck) 
+                    && MainTable(values)$sortCheck){
+             srt <-  MainTable(values)$sortBy
           }else{
               srt <- character()
               }
           
           if(length(srt) 
-             && length(values$featureTables$Maintable$decreasing)){
-             dec <-  values$featureTables$Maintable$decreasing
+             && length(MainTable(values)$decreasing)){
+             dec <-  MainTable(values)$decreasing
           }else{
               dec <-  TRUE
               }
@@ -192,9 +192,9 @@ SaveTableModule <- function(input,output, session,
                       writeRDS = TRUE, writeCSV = FALSE)
           
           }else{
-    written <- tableWriter(if(is.null(values$featureTables)){reactives()$df}
+    written <- tableWriter(if(is.null(featureTables(values))){reactives()$df}
                            else{
-                             values$featureTables$tables[[values$featureTables$active]]$df[values$featureTables$Maintable$order,]
+                             FeatureTable(values)$df[MainTable(values)$order,]
                            },
                            fname =  file,
                            format = if(static$format =="tsv"){"tsv"}else if(!is.null(input$selFormat)){input$selFormat}else{"csv"},
@@ -233,16 +233,16 @@ SaveTableModule <- function(input,output, session,
   
   observeEvent(input$modalProjectFolder,{
     tryCatch({
-    if(!is.null(values$projectData$projectFolder)){
+    if(!is.null(projectFolder(values))){
       
-      if(!dir.exists(dirname(file.path(values$projectData$projectFolder,
+      if(!dir.exists(dirname(file.path(projectFolder(values),
                                        file.path(dirname(reactives()$filename),
                                                  input$tabname))))){
-        dir.create(dirname(file.path(values$projectData$projectFolder,
+        dir.create(dirname(file.path(projectFolder(values),
                                      file.path(dirname(reactives()$filename),
                                                input$tabname))), recursive = T)
       }
-      if(is.null(values$featureTables)){
+      if(is.null(featureTables(values))){
           updateFT(values)
       }
         
@@ -250,21 +250,21 @@ SaveTableModule <- function(input,output, session,
            && input$selFormat == "mskFT")
            ||(!is.null(input$alwaysMskFT) 
               && input$alwaysMskFT) ){
-            finalname <- file.path(values$projectData$projectFolder, 
+            finalname <- file.path(projectFolder(values), 
                                    file.path(dirname(reactives()$filename),
                                              paste0(gsub('\\.[Mm][Ss][Kk][Ff][Tt]$|\\.csv$|\\.txt$','',
                                      input$tabname),".mskFT")))
             
-            if(length(values$featureTables$Maintable$sortCheck) 
-               && values$featureTables$Maintable$sortCheck){
-                srt <-  values$featureTables$Maintable$sortBy
+            if(length(MainTable(values)$sortCheck) 
+               && MainTable(values)$sortCheck){
+                srt <-  MainTable(values)$sortBy
             }else{
                 srt <- character()
             }
             
             if(length(srt) 
-               && length(values$featureTables$Maintable$decreasing)){
-                dec <-  values$featureTables$Maintable$decreasing
+               && length(MainTable(values)$decreasing)){
+                dec <-  MainTable(values)$decreasing
             }else{
                 dec <-  TRUE
             }
@@ -285,11 +285,11 @@ SaveTableModule <- function(input,output, session,
         
         if(is.null(input$selFormat) || input$selFormat != "mskFT"){
       
-      written <- tableWriter(if(is.null(values$featureTables)){reactives()$df}
+      written <- tableWriter(if(is.null(featureTables(values))){reactives()$df}
                              else{
-                               FeatureTable(values)$df[values$featureTables$Maintable$order,]
+                               FeatureTable(values)$df[MainTable(values)$order,]
                              },
-                             fname =  file.path(values$projectData$projectFolder, 
+                             fname =  file.path(projectFolder(values), 
                                                 file.path(dirname(reactives()$filename),
                                                           if(!is.null(input$selFormat) && input$selFormat == "instrumentList"){paste0(input$tabname,".txt")}
                                                           else if(!is.null(input$selFormat) && input$selFormat == "MetaboAnalyst"){paste0(input$tabname,"_forMetaboAnalyst.csv")}
@@ -304,7 +304,7 @@ SaveTableModule <- function(input,output, session,
       
       
       
-      showNotification(paste("Table saved as: ", file.path(values$projectData$projectFolder, 
+      showNotification(paste("Table saved as: ", file.path(projectFolder(values), 
                                                            file.path(dirname(reactives()$filename),
                                                                      if(!is.null(input$selFormat) && input$selFormat == "instrumentList"){paste0(input$tabname,".txt")}
                                                                      else{input$tabname})), duration = 10))
@@ -325,23 +325,23 @@ SaveTableModule <- function(input,output, session,
   
   observeEvent(input$modalSaveInSession,{
     tryCatch({
-      if(!input$tabname %in% sapply(values$featureTables$tables, "[[", "tablename")){
+      if(!input$tabname %in% sapply(FTlist(values), "[[", "tablename")){
         
         
-        if(!is.null(values$featureTables)){
+        if(!is.null(featureTables(values))){
           updateFT(values)
         }
         
-        if(length(values$featureTables$Maintable$sortCheck) 
-           && values$featureTables$Maintable$sortCheck){
-          srt <-  values$featureTables$Maintable$sortBy
+        if(length(MainTable(values)$sortCheck) 
+           && MainTable(values)$sortCheck){
+          srt <-  MainTable(values)$sortBy
         }else{
           srt <- character()
         }
         
         if(length(srt) 
-           && length(values$featureTables$Maintable$decreasing)){
-          dec <-  values$featureTables$Maintable$decreasing
+           && length(MainTable(values)$decreasing)){
+          dec <-  MainTable(values)$decreasing
         }else{
           dec <-  TRUE
         }
@@ -353,14 +353,14 @@ SaveTableModule <- function(input,output, session,
           
           newFT <- rename(newFT, input$tabname)
           
-          FeatureTable(values, tableID = paste0("table",length(values$featureTables$tables))) <- newFT #this adds the FeatureTable and handles updating the FTIndex
+          FeatureTable(values, tableID = paste0("table",length(FTlist(values)))) <- newFT #this adds the FeatureTable and handles updating the FTIndex
           
           showNotification(paste("Added filtered table to session: ", 
                                  input$tabname),
                            #paste0(strftime(Sys.time(),"%Y%m%d_%H%M%S"),basename(reactives()$filename))),
                            duration = 10)
         
-         # values$featureTables$active <- tabid
+         # activeFT(values) <- tabid
         removeModal()
         
       }

@@ -11,23 +11,23 @@ FilterContainer <- function(input,output, session,
   
   
   
-  callModule(ColumnSelModule, "colselector", values = reactiveValues(featureTables = values$featureTables,
-                                                                                    MainTable = values$featureTables$Maintable))
+  callModule(ColumnSelModule, "colselector", values = reactiveValues(featureTables = featureTables(values),
+                                                                                    MainTable = MainTable(values)))
   
   
   
   
-  callModule(MultiFilterModule, "rowselector", values = reactiveValues(featureTables = values$featureTables,
-                                                                                       MainTable = values$featureTables$Maintable))
+  callModule(MultiFilterModule, "rowselector", values = reactiveValues(featureTables = featureTables(values),
+                                                                                       MainTable = MainTable(values)))
 
   callModule(TableAnalysisModule, "tabanalysis", values,
                       reactives = reactive({list()}))
   
   callModule(ChangeFTGroupingModule, "tabgrouping",
              values = reactiveValues(fileGrouping = NULL,
-                                     featureTables = values$featureTables,
-                                     MSData = values$MSData,
-                                     projectData = values$projectData))
+                                     featureTables = featureTables(values),
+                                     MSData = MSData(values),
+                                     projectData = projectData(values)))
   
   # internalValues <- reactiveValues(ColSelector = ColSelector,
   #                                  RowSelector = RowSelector)

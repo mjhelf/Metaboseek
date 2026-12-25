@@ -42,49 +42,49 @@ SelectProjectFolderModule <- function(input,output, session,
   
   
   MSFolder <- callModule(FilePathModule, "pfolder",
-                         filepaths = reactive({values$GlobalOpts$filePaths}),
+                         filepaths = reactive({GlobalOpts(values)$filePaths}),
                          label = "Load other Project", description= "Select an existing Mseek Project Folder (e.g. with xcms results)",
                          displayFolder = F)
   
   
   AltFileFolder <- callModule(FilePathModule, "altfilefolder",
-                              filepaths = reactive({values$GlobalOpts$filePaths}),
+                              filepaths = reactive({GlobalOpts(values)$filePaths}),
                               label = "MS File Folder", description= "Select a Folder containing the appropriate MS data files.",
                               displayFolder = F)
   
   observeEvent(MSFolder$dir,{
     if(length(MSFolder$dir)>0 
-       && (is.null(values$projectData$projectFolder) 
-           || values$projectData$projectFolder != MSFolder$dir)){
-      values$projectData$projectFolder <- MSFolder$dir
+       && (is.null(projectFolder(values)) 
+           || projectFolder(values) != MSFolder$dir)){
+      projectFolder(values) <- MSFolder$dir
       
-      internalValues$filegroupsfile <- list.files(values$projectData$projectFolder, pattern="filegroups.csv", recursive = TRUE, full.names=T)
+      internalValues$filegroupsfile <- list.files(projectFolder(values), pattern="filegroups.csv", recursive = TRUE, full.names=T)
       
       
       if(length(internalValues$filegroupsfile) >0 ){
         
-          if(file.exists(file.path(values$projectData$projectFolder, 
+          if(file.exists(file.path(projectFolder(values), 
                                    pattern="RTcorr_data.Rds"))){
-              values$MSData$RTcorr <- readRDS(file.path(values$projectData$projectFolder, 
+              MSData(values)$RTcorr <- readRDS(file.path(projectFolder(values), 
                                                         "RTcorr_data.Rds"))
               
-              for(i in 1:length(values$MSData$RTcorr$noncorr)){
+              for(i in 1:length(MSData(values)$RTcorr$noncorr)){
                   
-                  values$MSData$RTcorr[["rtdiff"]][[i]] <- values$MSData$RTcorr$noncorr[[i]]-values$MSData$RTcorr$corr[[i]]
+                  MSData(values)$RTcorr[["rtdiff"]][[i]] <- MSData(values)$RTcorr$noncorr[[i]]-MSData(values)$RTcorr$corr[[i]]
                   
               }
               
           }else{
           #for backwards compatibility with old project folders
-        rtfile <- list.files(values$projectData$projectFolder, 
+        rtfile <- list.files(projectFolder(values), 
                              pattern="RTcorr_data.Rdata",
                              recursive = TRUE, full.names=T)
         if(length(rtfile) == 1){
-          values$MSData$RTcorr <- attach(rtfile[1])$rtx
+          MSData(values)$RTcorr <- attach(rtfile[1])$rtx
           
-          for(i in 1:length(values$MSData$RTcorr$noncorr)){
+          for(i in 1:length(MSData(values)$RTcorr$noncorr)){
             
-            values$MSData$RTcorr[["rtdiff"]][[i]] <- values$MSData$RTcorr$noncorr[[i]]-values$MSData$RTcorr$corr[[i]]
+            MSData(values)$RTcorr[["rtdiff"]][[i]] <- MSData(values)$RTcorr$noncorr[[i]]-MSData(values)$RTcorr$corr[[i]]
             
           }
         }
@@ -98,7 +98,7 @@ SelectProjectFolderModule <- function(input,output, session,
         }
         
         
-        temp <-  list.files(values$projectData$projectFolder, pattern="\\.csv$|\\.[Mm][Ss][Kk][Ff][Tt]$",
+        temp <-  list.files(projectFolder(values), pattern="\\.csv$|\\.[Mm][Ss][Kk][Ff][Tt]$",
                             recursive =  T, full.names = T)
         
         temp <- temp[!basename(temp) %in% c("camera.csv",
@@ -120,8 +120,8 @@ SelectProjectFolderModule <- function(input,output, session,
           names(tl[[i]]) <- basename(temp[dirname(temp) == i])
         }
         
-        names(tl) <- file.path(basename(values$projectData$projectFolder),
-                               gsub(values$projectData$projectFolder, "",
+        names(tl) <- file.path(basename(projectFolder(values)),
+                               gsub(projectFolder(values), "",
                                     names(tl)))
         
         internalValues$fileSelection <- tl
@@ -141,7 +141,7 @@ SelectProjectFolderModule <- function(input,output, session,
           #     saved by Metaboseek), the pre-saved grouping is loaded.",
           #     checkboxInput(ns("checkMseekIntensities"), 
           #               "Load Metaboseek intensities if available (WARNING: if the selected table has already been analyzed (e.g. calculation of foldChanges during 'Basic Analysis'), make sure this selection is in line with the previous analysis, or reanalyze the table!)",
-          #               value = values$GlobalOpts$preferMseekIntensities)),
+          #               value = GlobalOpts(values)$preferMseekIntensities)),
           # div(title = "Load the .mskFT file instead of the .csv file, if available.
           #              Using .mskFT will provide all previous grouping information and processing history and 
           #              is the preferred option.",
@@ -170,13 +170,13 @@ SelectProjectFolderModule <- function(input,output, session,
         
         if(input$checkModal){
           
-          tabid <- paste0("table",length(values$featureTables$tables))
+          tabid <- paste0("table",length(FTlist(values)))
           
           if(grepl('\\.[Mm][Ss][Kk][Ff][Tt]$',input$modalSelect)[1]){
               
-              values$featureTables$tables[[tabid]] <- loadMseekFT(input$modalSelect)
-              values$featureTables$index <- updateFTIndex(values$featureTables$tables)
-              values$featureTables$active <- tabid
+              FTlist(values)[[tabid]] <- loadMseekFT(input$modalSelect)
+              FTindex(values) <- updateFTIndex(FTlist(values))
+              activeFT(values) <- tabid
               
               
               }else{
@@ -215,7 +215,7 @@ SelectProjectFolderModule <- function(input,output, session,
           if(length(grep("__XIC$",colnames(feats)))){
           intColRange <- grep("__XIC$",colnames(feats))
           }else{
-            intColRange <- grep(values$GlobalOpts$filePattern,colnames(feats))
+            intColRange <- grep(GlobalOpts(values)$filePattern,colnames(feats))
           }
           
           #look for a .tGrouping file in same folder as table and load it
@@ -227,21 +227,21 @@ SelectProjectFolderModule <- function(input,output, session,
                                   header = T, sep = "\t")
           }
           #look for a .tGrouping file for this table in the entire project folder and load the first match
-          else if(length(list.files(values$projectData$projectFolder,
+          else if(length(list.files(projectFolder(values),
                                     pattern = gsub("\\.csv$",
                                                    ".tGrouping",
                                                    basename(input$modalSelect)),
                                     recursive = T, full.names = T)) > 0){
-            anagroup <- read.delim(list.files(values$projectData$projectFolder,
+            anagroup <- read.delim(list.files(projectFolder(values),
                                               pattern = gsub("\\.csv$",
                                                              ".tGrouping",
                                                              basename(input$modalSelect)),
                                               recursive = T, full.names = T)[1], stringsAsFactors = F, header = T, sep = "\t")
           }
           #backwards compatibility
-          else if(file.exists(file.path(values$projectData$projectFolder,
+          else if(file.exists(file.path(projectFolder(values),
                                         "analysis_groups.csv"))){
-            anagroup <- read.csv(file.path(values$projectData$projectFolder,
+            anagroup <- read.csv(file.path(projectFolder(values),
                                            "analysis_groups.csv"), 
                                  stringsAsFactors = F, header = T)
             
@@ -265,7 +265,7 @@ SelectProjectFolderModule <- function(input,output, session,
           }
           incProgress(0.3, detail = "Formatting Feature Table")
           
-          values$featureTables$tables[[tabid]] <- buildMseekFT(feats,
+          FTlist(values)[[tabid]] <- buildMseekFT(feats,
                                                                         mzcol= "mz", #column in df with mz values (columnname)
                                                                         rtcol= "rt", #column in df with mz values (columnname)
                                                                         commentcol = "comments",
@@ -274,8 +274,8 @@ SelectProjectFolderModule <- function(input,output, session,
                                                                         anagrouptable = anagroup,
                                                                         tablename = basename(input$modalSelect),
                                                                         editable = F)
-          values$featureTables$index <- updateFTIndex(values$featureTables$tables)
-          values$featureTables$active <- tabid
+          FTindex(values) <- updateFTIndex(FTlist(values))
+          activeFT(values) <- tabid
           
               }
         }
@@ -315,7 +315,7 @@ SelectProjectFolderModule <- function(input,output, session,
   })
   
   # observeEvent(input$checkMseekIntensities,{
-  #   values$GlobalOpts$preferMseekIntensities <- input$checkMseekIntensities
+  #   GlobalOpts(values)$preferMseekIntensities <- input$checkMseekIntensities
   # })
   
   observeEvent(c(AltFileFolder$dir),{
@@ -397,18 +397,18 @@ SelectProjectFolderModule <- function(input,output, session,
         
         withProgress(message = 'Please wait!', detail = "Loading MS data", value = 0, {
           newfiles <- internalValues$filegroups$File
-          newfiles <- newfiles[which(!newfiles %in% values$MSData$filelist)]
-          values$MSData$filelist <- unique(c(values$MSData$filelist, newfiles))
-          values$MSData$data <- c(values$MSData$data,loadRawM(newfiles, workers = values$GlobalOpts$enabledCores))
+          newfiles <- newfiles[which(!newfiles %in% MSData(values)$filelist)]
+          MSData(values)$filelist <- unique(c(MSData(values)$filelist, newfiles))
+          MSrawData(values) <- c(MSrawData(values),loadRawM(newfiles, workers = GlobalOpts(values)$enabledCores))
           
-          if(length(values$MSData$filelist)>0){
+          if(length(MSData(values)$filelist)>0){
             
-            if(is.null(values$MSData$MSnExp) || (!is.null(values$MSData$MSnExp) 
-                                                 && any(!values$MSData$filelist %in% as.character(values$MSData$MSnExp@phenoData@data$sampleNames)))){
+            if(is.null(MSData(values)$MSnExp) || (!is.null(MSData(values)$MSnExp) 
+                                                 && any(!MSData(values)$filelist %in% as.character(MSData(values)$MSnExp@phenoData@data$sampleNames)))){
               
               setProgress(value = 0.3, message = "Generating OnDiskMSnExp object...")
               #will be overwritten every time there is a change in the filelist
-              values$MSData$MSnExp <- MSnbase::readMSData(values$MSData$filelist, pdata = NULL, verbose = F,
+              MSData(values)$MSnExp <- MSnbase::readMSData(MSData(values)$filelist, pdata = NULL, verbose = F,
                                                    centroided. = T,
                                                    smoothed. = NA, mode = "onDisk")
               
@@ -417,11 +417,11 @@ SelectProjectFolderModule <- function(input,output, session,
           }
           
           temp_rawgrouptable <- internalValues$filegroups #probably to avoid feeding a pointer into constructRawLayout
-          values$MSData$layouts[[basename(values$projectData$projectFolder)]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = values$MSData$MSnExp)
-          values$MSData$index = unique(c(basename(values$projectData$projectFolder),values$MSData$index))
-          values$MSData$active =basename(values$projectData$projectFolder)
-          values$GlobalOpts$recentProjects <- as.character(na.omit(unique(c(values$projectData$projectFolder, values$GlobalOpts$recentProjects))[1:10]))
-          MseekOptions(recentProjects = values$GlobalOpts$recentProjects)
+          MSLayouts(values)[[basename(projectFolder(values))]] <- constructRawLayout(temp_rawgrouptable, stem = "", msnExp = MSData(values)$MSnExp)
+          MSData(values)$index = unique(c(basename(projectFolder(values)),MSData(values)$index))
+          activeMSLayout(values) =basename(projectFolder(values))
+          GlobalOpts(values)$recentProjects <- as.character(na.omit(unique(c(projectFolder(values), GlobalOpts(values)$recentProjects))[1:10]))
+          MseekOptions(recentProjects = GlobalOpts(values)$recentProjects)
         })
       }
     }
@@ -432,9 +432,9 @@ SelectProjectFolderModule <- function(input,output, session,
     
   })
   output$selrecent <- renderUI({
-    if(!is.null(values$GlobalOpts$recentProjects)){
-      folist <-  as.list(values$GlobalOpts$recentProjects)
-      names(folist) <- basename(values$GlobalOpts$recentProjects)
+    if(!is.null(GlobalOpts(values)$recentProjects)){
+      folist <-  as.list(GlobalOpts(values)$recentProjects)
+      names(folist) <- basename(GlobalOpts(values)$recentProjects)
       
       div(title = internalValues$selRecent,
           # fluidRow(

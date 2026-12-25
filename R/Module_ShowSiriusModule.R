@@ -27,17 +27,17 @@ ShowSiriusModule <- function(input,output, session,
   #or if the new query is different from the previous selection
   observeEvent(internalValues$query,{# input$getSirius,{#
       if(is.null(internalValues$query)
-         || (!is.null(values$SiriusModule$activeSirius) && internalValues$query$hash != values$SiriusModule$activeSirius$hash)
+         || (!is.null(SiriusResults(values)$activeSirius) && internalValues$query$hash != SiriusResults(values)$activeSirius$hash)
          ){
-          values$SiriusModule$activeSirius<- NULL
+          SiriusResults(values)$activeSirius<- NULL
           
       }
   }, ignoreNULL = FALSE, ignoreInit = TRUE)
   
   #
   observeEvent(internalValues$activeSirius,{# input$getSirius,{#
-      if(!is.null(internalValues$activeSirius) && internalValues$query$hash != values$SiriusModule$activeSirius$hash){
-          values$SiriusModule$activeSirius<- NULL
+      if(!is.null(internalValues$activeSirius) && internalValues$query$hash != SiriusResults(values)$activeSirius$hash){
+          SiriusResults(values)$activeSirius<- NULL
           
       }
   }, ignoreNULL = FALSE, ignoreInit = TRUE)
@@ -46,23 +46,23 @@ ShowSiriusModule <- function(input,output, session,
   ###Show SIRIUS results on demand when clicking the show SIRIUS button
   observeEvent(input$getSirius,{
     if(is.null(internalValues$query)){
-      values$SiriusModule$activeSirius<- NULL
+      SiriusResults(values)$activeSirius<- NULL
 
     }else{
       tryCatch({
         
-        values$SiriusModule$activeSirius <- getSirius(file.path(values$GlobalOpts$siriusFolder, "Metaboseek"),
+        SiriusResults(values)$activeSirius <- getSirius(file.path(GlobalOpts(values)$siriusFolder, "Metaboseek"),
                                                       hash = internalValues$query$hash, 
                                                       ts = internalValues$query$timestamp)
 
       }, error = function(e){
         showNotification(paste("A problem occured and SIRIUS results were not found. Maybe they are not ready yet, try again in a minute."), type = "error", duration = 3)
-          values$SiriusModule$activeSirius<- NULL
+          SiriusResults(values)$activeSirius<- NULL
           
       })
 }
-    values$SiriusModule$activeMF <- NULL
-    values$SiriusModule$activeStructure <- NULL
+    SiriusResults(values)$activeMF <- NULL
+    SiriusResults(values)$activeStructure <- NULL
   }, ignoreNULL = FALSE, ignoreInit = TRUE )
   
   
@@ -72,38 +72,38 @@ ShowSiriusModule <- function(input,output, session,
     ti <- "SIRIUS results not (yet) available for this spectrum."
     internalValues$query <- NULL
     
-    if(is.null(values$SiriusModule$siriusIndex) 
+    if(is.null(SiriusResults(values)$siriusIndex) 
        || is.null(reactives()$splash) 
-       || !reactives()$splash %in% values$SiriusModule$siriusIndex$hash){
+       || !reactives()$splash %in% SiriusResults(values)$siriusIndex$hash){
       print('red')
     }else{
       print('searching')
      
 
-      job = data.frame(ion = values$GlobalOpts$SiriusSelIon,
+      job = data.frame(ion = GlobalOpts(values)$SiriusSelIon,
                         ms1hash = reactives()$ms1splash,
-                        charge = if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){-1}else{1},
-                        fingerid = values$GlobalOpts$SiriusCheckFinger,
+                        charge = if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){-1}else{1},
+                        fingerid = GlobalOpts(values)$SiriusCheckFinger,
                         moreOpts = " ",
                         Metaboseek_sirius_revision =  3,
                         stringsAsFactors = FALSE)
       
       conf = list(IsotopeSettings.filter = TRUE,
-                  FormulaSearchDB = values$GlobalOpts$SiriusDBselected,
+                  FormulaSearchDB = GlobalOpts(values)$SiriusDBselected,
                   Timeout.secondsPerTree = 0, 
-                  FormulaSettings.enforced = values$GlobalOpts$SiriusElements, 
+                  FormulaSettings.enforced = GlobalOpts(values)$SiriusElements, 
                   Timeout.secondsPerInstance = 0, 
-                  AdductSettings.detectable = if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){"[[M-H]-,[M+Cl]-,[M+Br]-,[M-H2O-H]-]"}else{"[[M+K]+,[M+H3N+H]+,[M+Na]+,[M-H4O2+H]+,[M-H2O+H]+,[M+H]+]"} , 
+                  AdductSettings.detectable = if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){"[[M-H]-,[M+Cl]-,[M+Br]-,[M-H2O-H]-]"}else{"[[M+K]+,[M+H3N+H]+,[M+Na]+,[M-H4O2+H]+,[M-H2O+H]+,[M+H]+]"} , 
                   UseHeuristic.mzToUseHeuristicOnly = 650, 
-                  AlgorithmProfile = values$GlobalOpts$SiriusSelInstrument, #qtof 
+                  AlgorithmProfile = GlobalOpts(values)$SiriusSelInstrument, #qtof 
                   IsotopeMs2Settings = "IGNORE", 
                   MS2MassDeviation.allowedMassDeviation = '5.0ppm', 
                   NumberOfCandidatesPerIon = 10, 
                   UseHeuristic.mzToUseHeuristic = 300, 
                   FormulaSettings.detectable = ",", 
                   NumberOfCandidates = 20, 
-                  StructureSearchDB = values$GlobalOpts$SiriusDBselected,
-                  AdductSettings.fallback = if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){ "[[M-H]-,[M+Cl]-,[M+Br]-]"}else{"[[M+K]+,[M+Na]+,[M+H]+]"}, 
+                  StructureSearchDB = GlobalOpts(values)$SiriusDBselected,
+                  AdductSettings.fallback = if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){ "[[M-H]-,[M+Cl]-,[M+Br]-]"}else{"[[M+K]+,[M+Na]+,[M+H]+]"}, 
                   RecomputeResults = TRUE)
       
       job <- cbind(job, as.data.frame(lapply(conf,function(x){if(length(x) >1){paste(x, collapse = ",")}else{x}}), stringsAsFactors = FALSE))
@@ -112,14 +112,14 @@ ShowSiriusModule <- function(input,output, session,
                           digest, algo = "xxhash64")
           
         
-      hits <- which(reactives()$splash == values$SiriusModule$siriusIndex$hash
-                    & values$SiriusModule$siriusIndex$settingsHash == searchterm[1])
+      hits <- which(reactives()$splash == SiriusResults(values)$siriusIndex$hash
+                    & SiriusResults(values)$siriusIndex$settingsHash == searchterm[1])
      
       
      if(length(hits)>0){
        print('len(hits)>0')
        
-       internalValues$query <- values$SiriusModule$siriusIndex[hits[length(hits)],]
+       internalValues$query <- SiriusResults(values)$siriusIndex[hits[length(hits)],]
        st <- "color: #000000; background-color: #9fe055; border-color: #595959"
        ti <- "SIRIUS results are available for this spectrum with the current SIRIUS settings."
        
@@ -127,8 +127,8 @@ ShowSiriusModule <- function(input,output, session,
        print('len(hits)<=0')
        
        #retrieve the latest sirius result for the same spectrum regardless of sirius settings
-       hits <- which(reactives()$splash == values$SiriusModule$siriusIndex$hash)
-       internalValues$query <- values$SiriusModule$siriusIndex[hits[length(hits)],]
+       hits <- which(reactives()$splash == SiriusResults(values)$siriusIndex$hash)
+       internalValues$query <- SiriusResults(values)$siriusIndex[hits[length(hits)],]
        st <- "color: #000000; background-color: #ffd016; border-color: #595959"
        ti <- "SIRIUS results are available for this spectrum, but NOT with the current SIRIUS settings"
        

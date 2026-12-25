@@ -24,11 +24,11 @@ MatchReferenceModule <- function(input,output, session,
                              column(6,
                                     div(title = "Match to this reference object",
                                         selectizeInput(ns("selectreference"), "Reference:",
-                                                       choices = names(values$Networks)[names(values$Networks) != "numNetworks"])
+                                                       choices = names(Networks(values))[names(Networks(values)) != "numNetworks"])
                                     )),
                              column(6,
                                     div(title = "Match this object to the reference",
-                                        selectizeInput(ns("selectquery"), "Query:", choices = values$featureTables$index, selected = activeFT(values))
+                                        selectizeInput(ns("selectquery"), "Query:", choices = FTindex(values), selected = activeFT(values))
                                     ))),
                            fluidRow(
                              column(4,
@@ -93,7 +93,7 @@ MatchReferenceModule <- function(input,output, session,
         if(is.null(FeatureTable(values, tableID = input$selectquery)$df$MS2scans)){
           
           FeatureTable(values, tableID = input$selectquery) <- FTMS2scans(FeatureTable(values, tableID = input$selectquery),
-                                                                          values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist],
+                                                                          MSrawData(values)[MSLayout(values)$filelist],
                                                                           ppm = input$ppm,
                                                                           rtw = input$rttol,
                                                                           uniqueMatch = TRUE)
@@ -102,7 +102,7 @@ MatchReferenceModule <- function(input,output, session,
         
         if(is.null(FeatureTable(values, tableID = input$selectquery)$df$scanList)){
           
-          FeatureTable(values, tableID = input$selectquery) <- getSpecList(FeatureTable(values, tableID = input$selectquery), values$MSData$data,
+          FeatureTable(values, tableID = input$selectquery) <- getSpecList(FeatureTable(values, tableID = input$selectquery), MSrawData(values),
                                                                            merge = TRUE,
                                                                            noiselevel = 0.01,
                                                                            ppm = input$ppm, mzdiff = input$ppm*1e-6*200,
@@ -111,7 +111,7 @@ MatchReferenceModule <- function(input,output, session,
         }
         
           
-          tempgraph <- matchReference(values$Networks[[input$selectreference]],
+          tempgraph <- matchReference(Networks(values)[[input$selectreference]],
                                                                      FeatureTable(values, tableID = input$selectquery), 
                                                                      parent_mztol = if(input$mzcheck){input$mzdiff}else{NULL},
                                                                      parent_ppm = input$ppm, 
@@ -121,7 +121,7 @@ MatchReferenceModule <- function(input,output, session,
                                                                      mztol = input$mzdiff, ppm = input$ppm,
                                                                      minpeaks = input$peaknum)
             
-                                                                     values$Networks$numNetworks <- values$Networks$numNetworks +1
+                                                                     Networks(values)$numNetworks <- Networks(values)$numNetworks +1
                                                                                                                               
           })
        
@@ -132,7 +132,7 @@ MatchReferenceModule <- function(input,output, session,
                                duration = 0, type = "error")
               
           }else{
-            values$Networks[[paste0("matched_",input$selectreference)]] <- tempgraph
+            Networks(values)[[paste0("matched_",input$selectreference)]] <- tempgraph
             
           removeModal()
           showNotification(paste("Matched query to reference."), duration = 0, type = "message")

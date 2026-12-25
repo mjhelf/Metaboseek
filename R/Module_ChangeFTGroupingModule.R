@@ -24,7 +24,7 @@ ChangeFTGroupingModule <- function(input,output, session,
   )
   
   Preview <-  callModule(simpleTableModule, "preview",
-                         df = reactive({values$featureTables$tables[[values$featureTables$active]]$df[1:(min(10,nrow(values$featureTables$tables[[values$featureTables$active]]$df))),]}),
+                         df = reactive({FeatureTable(values)$df[1:(min(10,nrow(FeatureTable(values)$df))),]}),
                          static = list(readOnly = T,
                                        contextMenu = F,
                                        height = 270)
@@ -32,15 +32,15 @@ ChangeFTGroupingModule <- function(input,output, session,
   
   callModule(SaveTableModule, "saveGrouping",
              reactives = reactive({list(df = GroupingTable$liveView,
-                                        filename = file.path("Table_grouping", paste0(strftime(Sys.time(),"%Y%m%d_%H%M%S"),"_",gsub("\\.csv$",".tGrouping",values$featureTables$tables[[values$featureTables$active]]$tablename))))}),
-             values = reactiveValues(projectData = values$projectData),
+                                        filename = file.path("Table_grouping", paste0(strftime(Sys.time(),"%Y%m%d_%H%M%S"),"_",gsub("\\.csv$",".tGrouping",FeatureTable(values)$tablename))))}),
+             values = reactiveValues(projectData = projectData(values)),
              static = list(tooltip = "Save Grouping Table",
                            label = "Save",
                            format = c("tsv"))
   )
   
   TableLoader <- callModule(LoadTableModule, "tableLoader",
-                            values = reactiveValues(projectData = values$projectData,
+                            values = reactiveValues(projectData = projectData(values),
                                                     featureTables = NULL),
                             static = list(tooltip = "Load",
                                           label = "Load",
@@ -52,8 +52,8 @@ ChangeFTGroupingModule <- function(input,output, session,
   )
   
   
-  observeEvent(values$featureTables$active,{
-    GroupingTable$df <- values$featureTables$tables[[values$featureTables$active]]$anagrouptable
+  observeEvent(activeFT(values),{
+    GroupingTable$df <- FeatureTable(values)$anagrouptable
     GroupingTable$update <- !GroupingTable$update
      })
   
@@ -70,18 +70,18 @@ ChangeFTGroupingModule <- function(input,output, session,
   observeEvent(input$intcols,{
     internalValues$colrange <- Preview$selected_cols
     
-    Groupnames <- if(!is.null(values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group) 
-                     && length(Preview$selected_cols) == nrow(values$featureTables$tables[[values$featureTables$active]]$anagrouptable)){
-      values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group}
+    Groupnames <- if(!is.null(FeatureTable(values)$anagrouptable$Group) 
+                     && length(Preview$selected_cols) == nrow(FeatureTable(values)$anagrouptable)){
+      FeatureTable(values)$anagrouptable$Group}
     else{rep("G1",(length(Preview$selected_cols)))}
     
     
-    values$featureTables$tables[[values$featureTables$active]] <- updateFTgrouping(values$featureTables$tables[[values$featureTables$active]],
-                                                                                   data.frame(Column=colnames(values$featureTables$tables[[values$featureTables$active]]$df)[Preview$selected_cols],
+    FeatureTable(values) <- updateFTgrouping(FeatureTable(values),
+                                                                                   data.frame(Column=colnames(FeatureTable(values)$df)[Preview$selected_cols],
                                                                                               Group = Groupnames,
                                                                                               stringsAsFactors = F))
     
-    GroupingTable$df <- values$featureTables$tables[[values$featureTables$active]]$anagrouptable
+    GroupingTable$df <- FeatureTable(values)$anagrouptable
     GroupingTable$update <- !GroupingTable$update
     
   })
@@ -91,16 +91,16 @@ ChangeFTGroupingModule <- function(input,output, session,
   observeEvent(input$updateGroups,{
     if(!is.null(GroupingTable$liveView)){
       
-      cnames <- colnames(values$featureTables$tables[[values$featureTables$active]]$df)
+      cnames <- colnames(FeatureTable(values)$df)
       
       if(!any(c((!GroupingTable$liveView$Column %in% cnames), duplicated(GroupingTable$liveView$Column) ))){
         
         
-        if(!identical(values$featureTables$tables[[values$featureTables$active]]$anagrouptable, GroupingTable$liveView)){
+        if(!identical(FeatureTable(values)$anagrouptable, GroupingTable$liveView)){
           
-          if(length(values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group) > 0){
+          if(length(FeatureTable(values)$anagrouptable$Group) > 0){
             groupCols <- paste0(unique(c(GroupingTable$liveView$Group,
-                                         values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group)),
+                                         FeatureTable(values)$anagrouptable$Group)),
                                 "__")}
           else{
             groupCols <- NULL
@@ -144,7 +144,7 @@ ChangeFTGroupingModule <- function(input,output, session,
           }
         }
         
-        values$featureTables$tables[[values$featureTables$active]] <- updateFTgrouping(values$featureTables$tables[[values$featureTables$active]],
+        FeatureTable(values) <- updateFTgrouping(FeatureTable(values),
                                                                                        GroupingTable$liveView)
       }
       else{
@@ -174,13 +174,13 @@ ChangeFTGroupingModule <- function(input,output, session,
   
   observeEvent(input$removeGroups,{
     
-    cnames <- colnames(values$featureTables$tables[[values$featureTables$active]]$df)
+    cnames <- colnames(FeatureTable(values)$df)
     
     groupSpecificCols <- c("topgroup", "maxfold", "maxfoldover2", "best_minFold", "best_minFoldMean")
     
-    if(length(values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group) > 0){
+    if(length(FeatureTable(values)$anagrouptable$Group) > 0){
       groupCols <- paste0(unique(c(
-        values$featureTables$tables[[values$featureTables$active]]$anagrouptable$Group)),
+        FeatureTable(values)$anagrouptable$Group)),
         "__")}
     else{
       groupCols <- NULL
@@ -223,7 +223,7 @@ ChangeFTGroupingModule <- function(input,output, session,
     }
     
     
-    values$featureTables$tables[[values$featureTables$active]] <- updateFTgrouping(values$featureTables$tables[[values$featureTables$active]],
+    FeatureTable(values) <- updateFTgrouping(FeatureTable(values),
                                                                                    NULL)
     GroupingTable$df <- NULL
     GroupingTable$update <- !GroupingTable$update
@@ -235,7 +235,7 @@ ChangeFTGroupingModule <- function(input,output, session,
   
   observeEvent(input$modalOk,{
     if(input$deleteCheck){
-      values$featureTables$tables[[values$featureTables$active]]$df <- values$featureTables$tables[[values$featureTables$active]]$df[,-as.integer(input$selectDelete)]
+      FeatureTable(values)$df <- FeatureTable(values)$df[,-as.integer(input$selectDelete)]
     }
     removeModal()
   })

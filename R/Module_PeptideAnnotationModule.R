@@ -37,7 +37,7 @@ PeptideAnnotationModule <- function(input,output, session, values){
     internalValues <- reactiveValues(fragmentCache = list(),
                                      trigger = 0)
     
-    observeEvent(c(values$MSData$MS2.selected, input$mzcheck),{
+    observeEvent(c(MSData(values)$MS2.selected, input$mzcheck),{
         if(!is.null(input$autocalc) & input$autocalc){
             internalValues$trigger <- internalValues$trigger + 1
         }
@@ -53,32 +53,32 @@ PeptideAnnotationModule <- function(input,output, session, values){
             
             tryCatch({
                 
-                if(!identical(values$GlobalOpts$Peptides.fixedMods,internalValues$fragmentCache$fixedMods)
-                   |!identical(values$GlobalOpts$Peptides.variableMods,internalValues$fragmentCache$variableMods)
+                if(!identical(GlobalOpts(values)$Peptides.fixedMods,internalValues$fragmentCache$fixedMods)
+                   |!identical(GlobalOpts(values)$Peptides.variableMods,internalValues$fragmentCache$variableMods)
                    |!identical(FTselection(values)$seq[1],internalValues$fragmentCache$sequence)
                 ){
                     
                     unmodfrags <- MSnbase::calculateFragments(sequence = FTselection(values)$seq[1],
                                                               neutralLoss = list(water = character(0), ammonia = character(0)),
-                                                              modifications = values$GlobalOpts$Peptides.fixedMods,
+                                                              modifications = GlobalOpts(values)$Peptides.fixedMods,
                                                               z = 1)
                     
-                    fragments <- MassTools::permutatePeptideMass(unmodfrags, values$GlobalOpts$Peptides.variableMods )
+                    fragments <- MassTools::permutatePeptideMass(unmodfrags, GlobalOpts(values)$Peptides.variableMods )
                     
                     #this caching will be worth it if there are many variable modifications
                     internalValues$fragmentCache <- list(fragments = fragments,
-                                                         fixedMods = values$GlobalOpts$Peptides.fixedMods,
-                                                         variableMods = values$GlobalOpts$Peptides.variableMods,
+                                                         fixedMods = GlobalOpts(values)$Peptides.fixedMods,
+                                                         variableMods = GlobalOpts(values)$Peptides.variableMods,
                                                          sequence = FTselection(values)$seq[1])
                 }
                 
-                values$MSData$MS2.selected$labels <- annotateSpectrum(internalValues$fragmentCache$fragments,
-                                                                      values$MSData$MS2.selected$spectrum,
+                MSData(values)$MS2.selected$labels <- annotateSpectrum(internalValues$fragmentCache$fragments,
+                                                                      MSData(values)$MS2.selected$spectrum,
                                                                       mzlabel = input$mzcheck,
                                                                       ppm = input$ppmmatch,
                                                                       abs = 0)
-                values$MSData$MS2.selected$parseLabels <- TRUE
-                values$MSData$MS2.selected$k <- 0
+                MSData(values)$MS2.selected$parseLabels <- TRUE
+                MSData(values)$MS2.selected$k <- 0
                 
             },
             error = function(e){
@@ -100,10 +100,10 @@ PeptideAnnotationModule <- function(input,output, session, values){
     
     callModule(PeptideSequencePlotWidget, "pepseq",
                reactives = reactive({
-                   if(!is.null(values$MSData$MS2.selected$labels)){
+                   if(!is.null(MSData(values)$MS2.selected$labels)){
                        
                        #sorted by intensity, will show hoghest intensity ions as rank 1, second highest in rank 2
-                       list(peaklabels = values$MSData$MS2.selected$labels,
+                       list(peaklabels = MSData(values)$MS2.selected$labels,
                             sequence = FTselection(values)$seq[1],
                             parseLabels = F,
                             sortby = "intensitySpec",
@@ -116,13 +116,13 @@ PeptideAnnotationModule <- function(input,output, session, values){
     
     callModule(SpecModule2, "specview1", values,
                reactives = reactive({
-                   values$MSData$MS2.selected
+                   MSData(values)$MS2.selected
                }))
     
     output$pdfButton <- downloadHandler(filename= function(){
-        titleout <- if(length(values$MSData$MS2.selected$specinfo$filename) == 1){
+        titleout <- if(length(MSData(values)$MS2.selected$specinfo$filename) == 1){
             paste0(FTselection(values)$seq[1],"_",FTselection(values)$modifications[1],
-                   "_",values$MSData$MS2.selected$filename,"_",values$MSData$MS2.selected$acquisistionNum)
+                   "_",MSData(values)$MS2.selected$filename,"_",MSData(values)$MS2.selected$acquisistionNum)
         }else{"averagedSpectra"}
         
         return(paste0(titleout,".pdf"))}, 
@@ -132,8 +132,8 @@ PeptideAnnotationModule <- function(input,output, session, values){
             layout(matrix(c(1,2), ncol = 1), heights = c(1.5,1))
             
             
-            if(length(values$MSData$MS2.selected$labels)){
-                do.call(plotAnnotatedPeptide, list(peaklabels = values$MSData$MS2.selected$labels,
+            if(length(MSData(values)$MS2.selected$labels)){
+                do.call(plotAnnotatedPeptide, list(peaklabels = MSData(values)$MS2.selected$labels,
                                                    sequence = FTselection(values)$seq[1],
                                                    parseLabels = F,
                                                    sortby = "intensitySpec",
@@ -151,8 +151,8 @@ PeptideAnnotationModule <- function(input,output, session, values){
             }
             
             
-            do.call(specplot2, c(list(fileName = parseTitle(values$MSData$MS2.selected$specinfo)),
-                                 values$MSData$MS2.selected[!names(values$MSData$MS2.selected) %in% c("specinfo","scantable","type", "spectra")]))
+            do.call(specplot2, c(list(fileName = parseTitle(MSData(values)$MS2.selected$specinfo)),
+                                 MSData(values)$MS2.selected[!names(MSData(values)$MS2.selected) %in% c("specinfo","scantable","type", "spectra")]))
             
             dev.off()
             
@@ -160,9 +160,9 @@ PeptideAnnotationModule <- function(input,output, session, values){
         contentType = "application/pdf")
     
     output$pdfButtonAll <- downloadHandler(filename= function(){
-        titleout <- if(length(values$MSData$MS2.selected$specinfo$filename) == 1){
+        titleout <- if(length(MSData(values)$MS2.selected$specinfo$filename) == 1){
             paste0(FTselection(values)$seq[1],"_",FTselection(values)$modifications[1],
-                   "_",values$MSData$MS2.selected$filename,"_",values$MSData$MS2.selected$acquisistionNum)
+                   "_",MSData(values)$MS2.selected$filename,"_",MSData(values)$MS2.selected$acquisistionNum)
         }else{"spectra_views"}
         
         return(paste0(titleout,".pdf"))}, 
@@ -170,38 +170,38 @@ PeptideAnnotationModule <- function(input,output, session, values){
             pdf(file, height=11.69, width=8.27)
             try({
                 
-                if(length(values$MSData$MS2.selected$spectra)){
+                if(length(MSData(values)$MS2.selected$spectra)){
                     
                     if(!is.null(FTselection(values)$seq)){
                         
-                        if(!identical(values$GlobalOpts$Peptides.fixedMods,internalValues$fragmentCache$fixedMods)
-                           |!identical(values$GlobalOpts$Peptides.variableMods,internalValues$fragmentCache$variableMods)
+                        if(!identical(GlobalOpts(values)$Peptides.fixedMods,internalValues$fragmentCache$fixedMods)
+                           |!identical(GlobalOpts(values)$Peptides.variableMods,internalValues$fragmentCache$variableMods)
                            |!identical(FTselection(values)$seq[1],internalValues$fragmentCache$sequence)){
                             
                             unmodfrags <- MSnbase::calculateFragments(sequence = FTselection(values)$seq[1],
                                                                       neutralLoss = list(water = character(0), ammonia = character(0)),
-                                                                      modifications = values$GlobalOpts$Peptides.fixedMods,
+                                                                      modifications = GlobalOpts(values)$Peptides.fixedMods,
                                                                       z = 1)
                             
-                            fragments <- MassTools::permutatePeptideMass(unmodfrags, values$GlobalOpts$Peptides.variableMods )
+                            fragments <- MassTools::permutatePeptideMass(unmodfrags, GlobalOpts(values)$Peptides.variableMods )
                             
                             #this caching will be worth it if there are many variable modifications
                             internalValues$fragmentCache <- list(fragments = fragments,
-                                                                 fixedMods = values$GlobalOpts$Peptides.fixedMods,
-                                                                 variableMods = values$GlobalOpts$Peptides.variableMods,
+                                                                 fixedMods = GlobalOpts(values)$Peptides.fixedMods,
+                                                                 variableMods = GlobalOpts(values)$Peptides.variableMods,
                                                                  sequence = FTselection(values)$seq[1])
                         }
                     }
                     
-                    tempvals <- values$MSData$MS2.selected
+                    tempvals <- MSData(values)$MS2.selected
                     
-                    for(i in seq(length(values$MSData$MS2.selected$spectra))){
+                    for(i in seq(length(MSData(values)$MS2.selected$spectra))){
                         tryCatch({
                             
                             layout(matrix(c(1,2), ncol = 1), heights = c(1.5,1))
-                            tempvals$spectrum <- values$MSData$MS2.selected$spectra[[i]]
+                            tempvals$spectrum <- MSData(values)$MS2.selected$spectra[[i]]
                             #  tempvals$specinfo <-  
-                            tempvals$fileName = parseTitle(values$MSData$MS2.selected$specinfo[i,])
+                            tempvals$fileName = parseTitle(MSData(values)$MS2.selected$specinfo[i,])
                             
                             if(!is.null(internalValues$fragmentCache$fragments) 
                                && nrow(internalValues$fragmentCache$fragments) > 0){

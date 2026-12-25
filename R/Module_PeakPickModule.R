@@ -18,7 +18,7 @@ PeakPickModule <- function(input,output, session, values){
     
     selectizeInput(ns("keepcolumns"), "Keep columns:", 
                    selected = "comments",
-                   choices = colnames(values$featureTables$tables[[values$featureTables$active]]$df),
+                   choices = colnames(FeatureTable(values)$df),
                    multiple = T,
                    options = list(maxOptions = 10000))
     
@@ -106,14 +106,14 @@ If this is selected, the rt window setting for peak intensity calculation starts
         
           updateFT(values)
           
-        tabid <- paste0("table",length(values$featureTables$index))
-        names(tabid) <- paste0("peakpick_", values$featureTables$tables[[values$featureTables$active]]$tablename)
+        tabid <- paste0("table",length(FTindex(values)))
+        names(tabid) <- paste0("peakpick_", FeatureTable(values)$tablename)
         
         
-        #newdf <- makeRTlist(values$featureTables$tables[[values$featureTables$active]]$df, values$MSData$data, retainColumns = input$keepcolumns)
+        #newdf <- makeRTlist(FeatureTable(values)$df, MSrawData(values), retainColumns = input$keepcolumns)
         
-        newdf <- makeRTlist2(df = values$featureTables$tables[[values$featureTables$active]]$df,
-                             rawdata = values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist],
+        newdf <- makeRTlist2(df = FeatureTable(values)$df,
+                             rawdata = MSrawData(values)[MSLayout(values)$filelist],
                              ppm = input$intensppm,
                              retainColumns = input$keepcolumns, 
                              findProps = list(SN = 1,
@@ -143,17 +143,17 @@ If this is selected, the rt window setting for peak intensity calculation starts
           
         }else if(input$getintensities){
             
-          mz <- lapply(values$MSData$layouts[[values$MSData$active]]$filelist,mzR::openMSfile)
+          mz <- lapply(MSLayout(values)$filelist,mzR::openMSfile)
           
           h <- lapply(mz, mzR::header)
           
-          normby <- data.frame(file = values$MSData$filelist,
+          normby <- data.frame(file = MSData(values)$filelist,
                                ticmean = sapply(h,function(x){mean(x$basePeakIntensity[x$msLevel == 1])}),
                                bpmean = sapply(h,function(x){mean(x$totIonCurrent[x$msLevel == 1])}))
           normby$normfactor_bp <- mean(normby$bpmean)/normby$bpmean
           normby$normfactor_tic <- mean(normby$ticmean)/normby$ticmean
           
-          intens <- as.data.frame(lapply(bplapply(values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist], 
+          intens <- as.data.frame(lapply(bplapply(MSrawData(values)[MSLayout(values)$filelist], 
                                                  exIntensities, 
                                                  mz = newdf$mz,
                                                  ppm = input$intensppm,
@@ -165,11 +165,11 @@ If this is selected, the rt window setting for peak intensity calculation starts
                                                  areaMode = input$areaCheck,
                                                  
                                                  SN = NULL,
-                                                 BPPARAM = SnowParam(workers = if(length(newdf$mz) > 10000){values$GlobalOpts$enabledCores}else{1}
+                                                 BPPARAM = SnowParam(workers = if(length(newdf$mz) > 10000){GlobalOpts(values)$enabledCores}else{1}
                                                  )),
                                         unlist))
           
-          colnames(intens) <- paste0(basename(values$MSData$layouts[[values$MSData$active]]$filelist),"__", input$intensSuffix)
+          colnames(intens) <- paste0(basename(MSLayout(values)$filelist),"__", input$intensSuffix)
           
           
           
@@ -187,25 +187,25 @@ If this is selected, the rt window setting for peak intensity calculation starts
           
           newdf <- updateDF(intens, newdf)
         }
-          #values$featureTables$tables[[tabid]] <- values$featureTables$tables[[values$featureTables$active]]
+          #FTlist(values)[[tabid]] <- FeatureTable(values)
           
           #may be unnecessarily complicated
-          #values$featureTables$tables[[paste0("peakPicked_",values$featureTables$active)]] <- updateFeatureTable(values$featureTables$tables[[paste0("peakPicked_",values$featureTables$active)]],makeRTlist(values$featureTables$tables[[paste0("peakPicked_",values$featureTables$active)]]$df, values$MSData$data, retainColumns = NULL))
+          #FTlist(values)[[paste0("peakPicked_",activeFT(values))]] <- updateFeatureTable(FTlist(values)[[paste0("peakPicked_",activeFT(values))]],makeRTlist(FTlist(values)[[paste0("peakPicked_",activeFT(values))]]$df, MSrawData(values), retainColumns = NULL))
           
           
           #simpler:
-          values$featureTables$tables[[tabid]] <- constructFeatureTable(df = newdf,
+          FTlist(values)[[tabid]] <- constructFeatureTable(df = newdf,
                                                                         tablename = names(tabid),
                                                                         anagrouptable = if(input$getintensities){data.frame(Column = colnames(intens),
                                                                                                                             Group = rep("G1", length(colnames(intens))),
                                                                                                                             stringsAsFactors = F)}else{NULL},
                                                                         editable = F)
-          #values$featureTables$tables[[tabid]]$df <- newdf
+          #FTlist(values)[[tabid]]$df <- newdf
           
-          values$featureTables$index <- c( values$featureTables$index, tabid)
-          values$featureTables$tableSwitch <- T
-          values$featureTables$active <- unname(tabid)
-          values$featureTables$row_filters <- TRUE
+          FTindex(values) <- c( FTindex(values), tabid)
+          featureTables(values)$tableSwitch <- T
+          activeFT(values) <- unname(tabid)
+          rowFilters(values) <- TRUE
           
           
           removeModal()

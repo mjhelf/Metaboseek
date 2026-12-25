@@ -76,7 +76,7 @@ MainTableModule <- function(input, output, session,
   )
   
   observeEvent(values,{
-  values$featureTables$Maintable <- internalValues
+  MainTable(values) <- internalValues
   }, once = TRUE)
   
   
@@ -87,19 +87,19 @@ MainTableModule <- function(input, output, session,
          # }
       }, priority = 2000, ignoreNULL = F)
   
-  callModule(SelectActiveTableModule, "tablechange", values = reactiveValues(featureTables = values$featureTables,
+  callModule(SelectActiveTableModule, "tablechange", values = reactiveValues(featureTables = featureTables(values),
                                                                              MainTable = internalValues))
   
   callModule(SaveTableModule, "savetable",
              reactives = reactive({list(df = NULL,
                                         filename = file.path("Saved Tables", 
                                                              paste0(
-                                                                    gsub("\\.csv$","",values$featureTables$tables[[values$featureTables$active]]$tablename),
+                                                                    gsub("\\.csv$","",FeatureTable(values)$tablename),
                                                                     #filter settings may be pasted here in the future
                                                                     ".csv"))
              )}),
-             values = reactiveValues(projectData = values$projectData,
-                                     featureTables = values$featureTables),
+             values = reactiveValues(projectData = projectData(values),
+                                     featureTables = featureTables(values)),
              static = list(tooltip = "Save the Feature Table",
                            label = "Save Table",
                            format = c("csv"),
@@ -117,62 +117,62 @@ MainTableModule <- function(input, output, session,
                  internalValues$decreasing,
                  internalValues$sortBy,
                  internalValues$sortCheck,
-                 #values$featureTables$tableSwitch,
-                 values$featureTables$row_filters),{
+                 #featureTables(values)$tableSwitch,
+                 rowFilters(values)),{
                    
 
                    #update the df with any possible changes before changing anything else
                    if(!is.null(input$maintable)
-                      && !identical(values$featureTables$tables[[values$featureTables$active]]$df[internalValues$inpage,], internalValues$liveView)
+                      && !identical(FeatureTable(values)$df[internalValues$inpage,], internalValues$liveView)
                       && !is.null(internalValues$liveView)
                       && !is.null(input$maintable$changes$changes)
-                      && !values$featureTables$tableSwitch
+                      && !featureTables(values)$tableSwitch
                    ){
                        updateFT(values)
-                     #values$featureTables$tables[[values$featureTables$active]]$df[row.names( internalValues$liveView),colnames( internalValues$liveView)] <-  internalValues$liveView
+                     #FeatureTable(values)$df[row.names( internalValues$liveView),colnames( internalValues$liveView)] <-  internalValues$liveView
                    }
                      
                      internalValues$resortTrigger <- !internalValues$resortTrigger
                  })
   
   observeEvent(c(internalValues$resortTrigger,
-                 values$featureTables$tableSwitch),{
+                 featureTables(values)$tableSwitch),{
                  
-                     # if(is.null(values$featureTables$tableSwitch)
-                     #    || !values$featureTables$tableSwitch){
-                     #    isolate({values$featureTables$row_filters <- TRUE})
+                     # if(is.null(featureTables(values)$tableSwitch)
+                     #    || !featureTables(values)$tableSwitch){
+                     #    isolate({rowFilters(values) <- TRUE})
                      # }
                      
                    if(is.null(internalValues$sortBy) 
-                      || !internalValues$sortBy %in% colnames(values$featureTables$tables[[values$featureTables$active]]$df)){
-                     internalValues$sortBy <- colnames(values$featureTables$tables[[values$featureTables$active]]$df)[1]
+                      || !internalValues$sortBy %in% colnames(FeatureTable(values)$df)){
+                     internalValues$sortBy <- colnames(FeatureTable(values)$df)[1]
                    }
                    
                    if(internalValues$sortCheck && length(internalValues$sortBy) > 0){
                      #this seems like it might be slow
-                     whi <- if(length(values$featureTables$row_filters) ==1 
-                               && values$featureTables$row_filters){seq(nrow(values$featureTables$tables[[values$featureTables$active]]$df))
-                         }else{which(values$featureTables$row_filters)}
-                     ord <- order(values$featureTables$tables[[values$featureTables$active]]$df[values$featureTables$row_filters,internalValues$sortBy],
+                     whi <- if(length(rowFilters(values)) ==1 
+                               && rowFilters(values)){seq(nrow(FeatureTable(values)$df))
+                         }else{which(rowFilters(values))}
+                     ord <- order(FeatureTable(values)$df[rowFilters(values),internalValues$sortBy],
                                   decreasing = internalValues$decreasing)
                      internalValues$order <- whi[ord]
                    }
                    #case that includes NULL (at initialization) and TRUE if no filter is active               
-                   else if(length(values$featureTables$row_filters) <2){
-                     internalValues$order <- seq(nrow(values$featureTables$tables[[values$featureTables$active]]$df))
+                   else if(length(rowFilters(values)) <2){
+                     internalValues$order <- seq(nrow(FeatureTable(values)$df))
                    }else{
-                     internalValues$order <- which(values$featureTables$row_filters)
+                     internalValues$order <- which(rowFilters(values))
                    }
-                   internalValues$inpage <- if(is.null(values$GlobalOpts$perPage)){
+                   internalValues$inpage <- if(is.null(GlobalOpts(values)$perPage)){
                      internalValues$order}
-                   else if(internalValues$page >= ceiling(length(internalValues$order)/values$GlobalOpts$perPage)){
-                     internalValues$page <- ceiling(length(internalValues$order)/values$GlobalOpts$perPage)
-                     internalValues$order[c((internalValues$page*values$GlobalOpts$perPage-(values$GlobalOpts$perPage-1)):(length(internalValues$order)))]}
+                   else if(internalValues$page >= ceiling(length(internalValues$order)/GlobalOpts(values)$perPage)){
+                     internalValues$page <- ceiling(length(internalValues$order)/GlobalOpts(values)$perPage)
+                     internalValues$order[c((internalValues$page*GlobalOpts(values)$perPage-(GlobalOpts(values)$perPage-1)):(length(internalValues$order)))]}
                    else{
                      if(internalValues$page < 1){internalValues$page <- 1}
-                     internalValues$order[c((internalValues$page*values$GlobalOpts$perPage-(values$GlobalOpts$perPage-1)):(internalValues$page*values$GlobalOpts$perPage))]}
+                     internalValues$order[c((internalValues$page*GlobalOpts(values)$perPage-(GlobalOpts(values)$perPage-1)):(internalValues$page*GlobalOpts(values)$perPage))]}
                    
-                   values$featureTables$tableSwitch <- FALSE
+                   featureTables(values)$tableSwitch <- FALSE
                    
                    
                  })
@@ -182,8 +182,8 @@ MainTableModule <- function(input, output, session,
     if(!is.null(FeatureTable(values))
         && length(internalValues$inpage > 0 )){
       
-      selcols <- if(!is.null(values$featureTables$selectedCols)){
-          values$featureTables$selectedCols[values$featureTables$selectedCols %in% colnames(FeatureTable(values)$df)]
+      selcols <- if(!is.null(featureTables(values)$selectedCols)){
+          featureTables(values)$selectedCols[featureTables(values)$selectedCols %in% colnames(FeatureTable(values)$df)]
       }else{colnames(FeatureTable(values)$df)}
       
       #make sure non-atomic columns [such as specList] dont get into the handsontable (cause crashes):
@@ -256,7 +256,7 @@ MainTableModule <- function(input, output, session,
   output$sortByC <- renderUI({
     
     selectizeInput(ns('sortBy'), "Sort by column",
-                   choices = colnames(values$featureTables$tables[[values$featureTables$active]]$df),
+                   choices = colnames(FeatureTable(values)$df),
                    selected = internalValues$sortBy,
                    options = list(maxOptions = 10000))
     
@@ -267,7 +267,7 @@ MainTableModule <- function(input, output, session,
   })
   
   output$pageN <- renderUI({
-    if(!values$featureTables$tables[[values$featureTables$active]]$editable){
+    if(!FeatureTable(values)$editable){
       numericInput(ns('page'),
                    "page",
                    value = internalValues$page, min = 1)
@@ -282,16 +282,16 @@ MainTableModule <- function(input, output, session,
   })
   
   output$perPageI <- renderUI({
-    if(!values$featureTables$tables[[values$featureTables$active]]$editable){
+    if(!FeatureTable(values)$editable){
       textOutput(ns('tableInfo'))
     }
   })
   
   output$tableInfo <- renderText({
-    if(!values$featureTables$tables[[values$featureTables$active]]$editable){
+    if(!FeatureTable(values)$editable){
       paste0(length(internalValues$order),
              " items (",
-             ceiling(length(internalValues$order)/values$GlobalOpts$perPage),"page(s))"
+             ceiling(length(internalValues$order)/GlobalOpts(values)$perPage),"page(s))"
       )
     }
     

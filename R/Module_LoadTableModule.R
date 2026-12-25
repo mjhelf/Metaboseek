@@ -45,7 +45,7 @@ LoadTableModule <- function(input,output, session,
   })
   
   Uploader <- callModule(UploadTableModule, "modalUpload",
-                         values = reactiveValues(featureTables = values$featureTables),
+                         values = reactiveValues(featureTables = featureTables(values)),
                          static = list(title =  NULL,
                                        filetypes = NULL,
                                        format = list(header = static$format$header,
@@ -56,9 +56,9 @@ LoadTableModule <- function(input,output, session,
   
   observeEvent(input$loadtable,{
     
-    if(!is.null(values$projectData$projectFolder)){
+    if(!is.null(projectFolder(values))){
       
-      temp <-  list.files(values$projectData$projectFolder, pattern = static$pattern, recursive =  T, full.names = T)
+      temp <-  list.files(projectFolder(values), pattern = static$pattern, recursive =  T, full.names = T)
       
       tl <- list()
       
@@ -67,7 +67,7 @@ LoadTableModule <- function(input,output, session,
         names(tl[[i]]) <- basename(temp[dirname(temp) == i])
       }
       
-      names(tl) <- file.path(basename(values$projectData$projectFolder), gsub(values$projectData$projectFolder, "", names(tl)))
+      names(tl) <- file.path(basename(projectFolder(values)), gsub(projectFolder(values), "", names(tl)))
       
       internalValues$fileSelection <- tl
       
@@ -85,7 +85,7 @@ LoadTableModule <- function(input,output, session,
           fluidRow(
             column(6, div(title = "Upload table through Browser", UploadTableModuleUI(ns("modalUpload")))),
             column(6, div( title = "Load directly from the current projectFolder (only works if you are working in a project folder)",
-                           if(is.null(values$projectData$projectFolder)){
+                           if(is.null(projectFolder(values))){
                              p("No Project Folder selected")
                            }
                            else if(length(internalValues$fileSelection) == 0){p("No tables of this type in the Project Folder.")}
@@ -124,15 +124,15 @@ LoadTableModule <- function(input,output, session,
     tryCatch({   
       if(!is.null(input$modalSelect)){
 
-    if(!is.null(values$featureTables)){
+    if(!is.null(featureTables(values))){
       
       withProgress(message = 'Please wait!', detail = "Importing Feature Table", value = 0.6, {
         
-        tabid <- paste0("table",length(values$featureTables$tables))
+        tabid <- paste0("table",length(FTlist(values)))
         
         if(grepl('\\.[Mm][Ss][Kk][Ff][Tt]$',input$modalSelect)[1]){
             
-            values$featureTables$tables[[tabid]] <- loadMseekFT(input$modalSelect)
+            FTlist(values)[[tabid]] <- loadMseekFT(input$modalSelect)
             
         }else{
         
@@ -155,8 +155,8 @@ LoadTableModule <- function(input,output, session,
            anagroup <-read.delim(gsub("\\.csv$",".tGrouping",input$modalSelect), stringsAsFactors = F, header = T, sep = "\t")
          }
         #look for a .tGrouping file for this table in the entire project folder and load the first match
-        else if(length(list.files(values$projectData$projectFolder, pattern = gsub("\\.csv$",".tGrouping",basename(input$modalSelect)), recursive = T, full.names = T)) > 0){
-          anagroup <- read.delim(list.files(values$projectData$projectFolder, pattern = gsub("\\.csv$",".tGrouping",basename(input$modalSelect)), recursive = T, full.names = T)[1], stringsAsFactors = F, header = T, sep = "\t")
+        else if(length(list.files(projectFolder(values), pattern = gsub("\\.csv$",".tGrouping",basename(input$modalSelect)), recursive = T, full.names = T)) > 0){
+          anagroup <- read.delim(list.files(projectFolder(values), pattern = gsub("\\.csv$",".tGrouping",basename(input$modalSelect)), recursive = T, full.names = T)[1], stringsAsFactors = F, header = T, sep = "\t")
         }
         #no __XIC columns? No automatic grouping suggestion
         else if(length(intColRange)==0){
@@ -177,7 +177,7 @@ LoadTableModule <- function(input,output, session,
         
         incProgress(0.3, detail = "Formatting Feature Table")
         
-        values$featureTables$tables[[tabid]] <- buildMseekFT(feats,
+        FTlist(values)[[tabid]] <- buildMseekFT(feats,
                                                                       mzcol= "mz", #column in df with mz values (columnname)
                                                                       rtcol= "rt", #column in df with mz values (columnname)
                                                                       commentcol = "comments",
@@ -188,8 +188,8 @@ LoadTableModule <- function(input,output, session,
                                                                       editable = F)
         }
         
-        values$featureTables$index <- updateFTIndex(values$featureTables$tables)
-        values$featureTables$active <- tabid
+        FTindex(values) <- updateFTIndex(FTlist(values))
+        activeFT(values) <- tabid
       })
       removeModal()
     }

@@ -21,36 +21,36 @@ ColumnSelModule <- function(input, output, session,
                                      rtMin = F
     )
     
-    observeEvent(c(#values$featureTables$active,
-        colnames(values$featureTables$tables[[values$featureTables$active]]$df)
+    observeEvent(c(#activeFT(values),
+        colnames(FeatureTable(values)$df)
     ),{
         
-        if( !identical(internalValues$colnames, colnames(values$featureTables$tables[[values$featureTables$active]]$df))){
+        if( !identical(internalValues$colnames, colnames(FeatureTable(values)$df))){
             
             
-            if(!is.null(values$featureTables$tables[[values$featureTables$active]]$gNames) 
+            if(!is.null(FeatureTable(values)$gNames) 
                && (is.null(internalValues$selectedGroup)
-                   || !internalValues$selectedGroup %in% values$featureTables$tables[[values$featureTables$active]]$gNames)){
-                internalValues$selectedGroup <- values$featureTables$tables[[values$featureTables$active]]$gNames[1]
+                   || !internalValues$selectedGroup %in% FeatureTable(values)$gNames)){
+                internalValues$selectedGroup <- FeatureTable(values)$gNames[1]
             }
             
             
-            internalValues$colnames <- colnames(values$featureTables$tables[[values$featureTables$active]]$df)
+            internalValues$colnames <- colnames(FeatureTable(values)$df)
             
-            values$featureTables <- values$featureTables
+            featureTables(values) <- featureTables(values)
             if(!is.null(internalValues$selectedGroup)){
                 
-                internalValues$gPropsSelected <- values$featureTables$tables[[values$featureTables$active]]$gProps[[internalValues$selectedGroup]]
+                internalValues$gPropsSelected <- FeatureTable(values)$gProps[[internalValues$selectedGroup]]
                 
-                internalValues$sPropsSelected <- values$featureTables$tables[[values$featureTables$active]]$sProps[[internalValues$selectedGroup]]
-                internalValues$intensitiesSelected <- values$featureTables$tables[[values$featureTables$active]]$anagroupnames[[internalValues$selectedGroup]]
+                internalValues$sPropsSelected <- FeatureTable(values)$sProps[[internalValues$selectedGroup]]
+                internalValues$intensitiesSelected <- FeatureTable(values)$anagroupnames[[internalValues$selectedGroup]]
             }
         }
         
         
         
         internalValues$othersSelected <- unique(c(internalValues$colnames[internalValues$colnames %in% internalValues$othersSelected],
-                                                  values$featureTables$tables[[values$featureTables$active]]$summaryStats))
+                                                  FeatureTable(values)$summaryStats))
         
     })
     
@@ -61,7 +61,7 @@ ColumnSelModule <- function(input, output, session,
             checkboxInput(ns("rtMin"), "Show RT in minutes", value = internalValues$rtMin)),
             fluidRow(
                 selectizeInput(ns('mainSelGroup'), 'Group of interest',
-                               choices = values$featureTables$tables[[values$featureTables$active]]$gNames,
+                               choices = FeatureTable(values)$gNames,
                                selected = internalValues$selectedGroup,
                                multiple = F,
                                width = '100%',
@@ -70,7 +70,7 @@ ColumnSelModule <- function(input, output, session,
     })
     
     output$mainSelgProps <- renderUI({selectizeInput(ns('mainSelgProps'), 'Group properties', 
-                                                     choices = values$featureTables$tables[[values$featureTables$active]]$gProps,
+                                                     choices = FeatureTable(values)$gProps,
                                                      selected = internalValues$gPropsSelected,
                                                      multiple = T,
                                                      width = '100%',
@@ -83,9 +83,9 @@ ColumnSelModule <- function(input, output, session,
     observeEvent(c(input$rtMin),
                  {
                      if(input$rtMin){
-                         values$featureTables$tables[[values$featureTables$active]]$core <- c("mz","rt_minutes","comments","rt")
+                         FeatureTable(values)$core <- c("mz","rt_minutes","comments","rt")
                      }else{
-                         values$featureTables$tables[[values$featureTables$active]]$core <- c("mz","rt","comments")
+                         FeatureTable(values)$core <- c("mz","rt","comments")
                      }
                      internalValues$rtMin <- input$rtMin
                  })
@@ -94,7 +94,7 @@ ColumnSelModule <- function(input, output, session,
     output$mainSelsProps <- renderUI({
         #print(FeatureTable(values)$sProps)
         selectizeInput(ns('mainSelsProps'), 'Sample properties', 
-                                                     choices = values$featureTables$tables[[values$featureTables$active]]$sProps,
+                                                     choices = FeatureTable(values)$sProps,
                                                      selected = internalValues$sPropsSelected,
                                                      multiple = T,
                                                      width = '100%',
@@ -106,14 +106,14 @@ ColumnSelModule <- function(input, output, session,
     output$mainSelIntensities <- renderUI({
         
         
-        # intShowAs <- lapply(values$featureTables$tables[[values$featureTables$active]]$anagroupnames, as.list)
+        # intShowAs <- lapply(FeatureTable(values)$anagroupnames, as.list)
         # singlegroups <- which(lengths(intShowAs) == 1)
         # for (i in singlegroups){
         #     names(intShowAs[[i]]) <- intShowAs[[i]]
         # }
         # 
         # 
-        # intNormShowAs <- lapply(values$featureTables$tables[[values$featureTables$active]]$anagroupnames_norm, as.list)
+        # intNormShowAs <- lapply(FeatureTable(values)$anagroupnames_norm, as.list)
         # singlegroups <- which(sapply(intNormShowAs,length) == 1)
         # for (i in singlegroups){
         #     names(intNormShowAs[[i]]) <- intNormShowAs[[i]]
@@ -137,10 +137,10 @@ ColumnSelModule <- function(input, output, session,
     
     
     output$mainSelOthers <- renderUI({
-        baseStats <- values$featureTables$tables[[values$featureTables$active]]$summaryStats
-        names(baseStats) <- values$featureTables$tables[[values$featureTables$active]]$summaryStats
-        Others <- values$featureTables$tables[[values$featureTables$active]]$others
-        names(Others) <- values$featureTables$tables[[values$featureTables$active]]$others
+        baseStats <- FeatureTable(values)$summaryStats
+        names(baseStats) <- FeatureTable(values)$summaryStats
+        Others <- FeatureTable(values)$others
+        names(Others) <- FeatureTable(values)$others
         
         
         selectizeInput(ns('mainSelOthers'), 'other columns', 
@@ -161,8 +161,8 @@ ColumnSelModule <- function(input, output, session,
                        
                        updateFT(values)
                        
-                       values$featureTables$selectedCols <- unique(unname(c(values$featureTables$tables[[values$featureTables$active]]$core,
-                                                                            values$featureTables$tables[[values$featureTables$active]]$comments,
+                       featureTables(values)$selectedCols <- unique(unname(c(FeatureTable(values)$core,
+                                                                            FeatureTable(values)$comments,
                                                                             internalValues$gPropsSelected,
                                                                             internalValues$sPropsSelected,
                                                                             internalValues$intensitiesSelected,
@@ -175,9 +175,9 @@ ColumnSelModule <- function(input, output, session,
                      if(!is.null(input$mainSelGroup)){
                          internalValues$selectedGroup <- input$mainSelGroup
                      }
-                     internalValues$gPropsSelected <- values$featureTables$tables[[values$featureTables$active]]$gProps[[internalValues$selectedGroup]]
-                     internalValues$sPropsSelected <- values$featureTables$tables[[values$featureTables$active]]$sProps[[internalValues$selectedGroup]]
-                     internalValues$intensitiesSelected <- values$featureTables$tables[[values$featureTables$active]]$anagroupnames[[internalValues$selectedGroup]]})
+                     internalValues$gPropsSelected <- FeatureTable(values)$gProps[[internalValues$selectedGroup]]
+                     internalValues$sPropsSelected <- FeatureTable(values)$sProps[[internalValues$selectedGroup]]
+                     internalValues$intensitiesSelected <- FeatureTable(values)$anagroupnames[[internalValues$selectedGroup]]})
     
     observeEvent(c(input$mainSelOthers),
                  {internalValues$othersSelected <- input$mainSelOthers })

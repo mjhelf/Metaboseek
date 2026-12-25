@@ -23,10 +23,10 @@ SimplifyNetworkModule <- function(input,output, session,
 
   observe({
     
-    if(length(names(values$Networks)[names(values$Networks) != "numNetworks"]) >0 
+    if(length(names(Networks(values))[names(Networks(values)) != "numNetworks"]) >0 
        & !is.null(reactives()$activeNetwork)){
      
-      internalValues$edgecolnames <- edge_attr_names(values$Networks[[reactives()$activeNetwork]]$graph)
+      internalValues$edgecolnames <- edge_attr_names(Networks(values)[[reactives()$activeNetwork]]$graph)
       
     }
     
@@ -37,12 +37,12 @@ SimplifyNetworkModule <- function(input,output, session,
   # output$edgeInfo <- renderUI({
   #   
   #   if(!is.null(input$col1min)
-  #      && !is.null(is.null(values$featureTables$tables[[values$featureTables$active]]$edges))){
-  #    # print(values$Networks[[reactives()$activeNetwork]]$tables$edges)
+  #      && !is.null(is.null(FeatureTable(values)$edges))){
+  #    # print(Networks(values)[[reactives()$activeNetwork]]$tables$edges)
   #   #  print(internalValues$colSelected1)
   #     p(paste0("With the current filter setting, you would remove at least ", 
-  #              sum(values$Networks[[reactives()$activeNetwork]]$tables$edges[[internalValues$colSelected1]] >= input$col1min
-  #                  & values$Networks[[reactives()$activeNetwork]]$tables$edges[[internalValues$colSelected1]] <= input$col1max),
+  #              sum(Networks(values)[[reactives()$activeNetwork]]$tables$edges[[internalValues$colSelected1]] >= input$col1min
+  #                  & Networks(values)[[reactives()$activeNetwork]]$tables$edges[[internalValues$colSelected1]] <= input$col1max),
   #              " edges."))
   #     
   #   }
@@ -57,13 +57,13 @@ SimplifyNetworkModule <- function(input,output, session,
     tooltip <- tryCatch({
         
         paste0("Numeric column, range:",
-               round(min(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
+               round(min(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
                " - ", 
-               round(max(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
+               round(max(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
                ", mean: ",
-               round(mean(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
+               round(mean(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3),
                ", median: ",
-               round(median(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3)
+               round(median(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected1])),3)
         )},
         warning = function(w){paste("Error in calculation")},
         error = function(e){paste("Error in calculation")})
@@ -88,13 +88,13 @@ SimplifyNetworkModule <- function(input,output, session,
     if(!is.null(reactives()$activeNetwork)){
     tooltip <- tryCatch({
       paste0("Numeric column, range:",
-             round(min(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
+             round(min(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
              " - ", 
-             round(max(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
+             round(max(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
              ", mean: ",
-             round(mean(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
+             round(mean(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3),
              ", median: ",
-             round(median(as.numeric(values$Networks[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3)
+             round(median(as.numeric(Networks(values)[[reactives()$activeNetwork]]$tables$edges[,internalValues$colSelected2])),3)
       )},
       warning = function(w){paste("Error in calculation")},
       error = function(e){paste("Error in calculation")})
@@ -118,10 +118,10 @@ SimplifyNetworkModule <- function(input,output, session,
   output$edgeInfo1 <- renderUI({
     
     if(!is.null(input$cosThresh)
-       && !is.null(is.null(values$featureTables$tables[[values$featureTables$active]]$edges))){
+       && !is.null(is.null(FeatureTable(values)$edges))){
       
       p(paste0("With the current cutoff at ", input$cosThresh,", a network would contain ", 
-               sum(na.omit(E(values$Networks[[reactives()$activeNetwork]]$graph)$cosine) >= input$cosThresh),
+               sum(na.omit(E(Networks(values)[[reactives()$activeNetwork]]$graph)$cosine) >= input$cosThresh),
                " edges."))
       
     }
@@ -131,7 +131,7 @@ SimplifyNetworkModule <- function(input,output, session,
   
   observeEvent(input$simplifyButton,{
     
-    if(length(names(values$Networks)[names(values$Networks) != "numNetworks"]) >0 
+    if(length(names(Networks(values))[names(Networks(values)) != "numNetworks"]) >0 
        & !is.null(reactives()$activeNetwork)){
       
       showModal(
@@ -146,7 +146,7 @@ SimplifyNetworkModule <- function(input,output, session,
               div( title = "Remove edges with cosine below this threshold: ", 
               checkboxInput(ns("cosThreshCheck"),"Remove edges below threshold", value = F)),
            
-              numericInput(ns("cosThresh"), "Cosine threshold", value = round(min(na.omit(E(values$Networks[[reactives()$activeNetwork]]$graph)$cosine)),3)-0.001)
+              numericInput(ns("cosThresh"), "Cosine threshold", value = round(min(na.omit(E(Networks(values)[[reactives()$activeNetwork]]$graph)$cosine)),3)-0.001)
               
             ),
             fluidRow(
@@ -236,13 +236,13 @@ SimplifyNetworkModule <- function(input,output, session,
         tryCatch({  
           withProgress(message = 'Please wait!', detail = "Simplifying Network", value = 0.5, {
             
-          tempgraph <- values$Networks[[reactives()$activeNetwork]]
+          tempgraph <- Networks(values)[[reactives()$activeNetwork]]
           if(input$maxKcheck || input$cosThreshCheck){
             tempgraph <- simplify(tempgraph,
                                                                      rankBy = if(input$maxKcheck){input$maxKcol}else{NULL},
                                                                      maxK = if(input$maxKcheck){input$maxK}else{NULL},
                                                                      cosineThreshold = if(input$cosThreshCheck){input$cosThresh}else{NULL},
-                                  layoutFunction = values$GlobalOpts$graph.layouts.selected
+                                  layoutFunction = GlobalOpts(values)$graph.layouts.selected
                                   )
             if(hasError(previousStep(tempgraph))){
               showNotification(paste("An error occured: ",
@@ -250,9 +250,9 @@ SimplifyNetworkModule <- function(input,output, session,
                                duration = 0, type = "error")
             }else{
               
-              values$Networks[[gsub("\\.[^.]*$","",input$NetName2)]] <- tempgraph
+              Networks(values)[[gsub("\\.[^.]*$","",input$NetName2)]] <- tempgraph
               removeModal()
-              values$Networks$numNetworks <- values$Networks$numNetworks + 1
+              Networks(values)$numNetworks <- Networks(values)$numNetworks + 1
               showNotification(paste("Simplified Network"), duration = 10)
               
             }
@@ -263,7 +263,7 @@ SimplifyNetworkModule <- function(input,output, session,
             tempgraph <- limitComponents(tempgraph,
                                   rankBy = "cosine",
                                   n = input$maxConnections,
-                                  layoutFunction = values$GlobalOpts$graph.layouts.selected,
+                                  layoutFunction = GlobalOpts(values)$graph.layouts.selected,
                                   percentile = input$percentileCheck
             )
             
@@ -273,9 +273,9 @@ SimplifyNetworkModule <- function(input,output, session,
                                duration = 0, type = "error")
             }else{
               
-              values$Networks[[gsub("\\.[^.]*$","",input$NetName2)]] <- tempgraph
+              Networks(values)[[gsub("\\.[^.]*$","",input$NetName2)]] <- tempgraph
               removeModal()
-              values$Networks$numNetworks <- values$Networks$numNetworks + 1
+              Networks(values)$numNetworks <- Networks(values)$numNetworks + 1
               showNotification(paste("Simplified Network"), duration = 10)
               
             }

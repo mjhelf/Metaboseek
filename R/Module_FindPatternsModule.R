@@ -39,14 +39,14 @@ FindPatternsModule <- function(input,output, session, values,
                reactives = reactive({list(df = patternTab$liveView,
                                           filename = file.path("patternTables",
                                                                paste0("variableModifications.tsv")))}),
-               values = reactiveValues(projectData = values$projectData),
+               values = reactiveValues(projectData = projectData(values)),
                static = list(tooltip = "Save pattern table",
                              label = "Save",
                              format = c("tsv"))
     )
     
     TableLoader <- callModule(LoadTableModule, "loadvariable",
-                              values = reactiveValues(projectData = values$projectData,
+                              values = reactiveValues(projectData = projectData(values),
                                                       featureTables = NULL),
                               static = list(tooltip = "Load pattern table",
                                             label = "Load",
@@ -95,7 +95,7 @@ FindPatternsModule <- function(input,output, session, values,
                                                  & !is.na(patternTab$liveView$pattern)),]
             
             
-            values$GlobalOpts$patternTable <- prevariable[prevariable$active,]
+            GlobalOpts(values)$patternTable <- prevariable[prevariable$active,]
             
             
             
@@ -157,17 +157,17 @@ FindPatternsModule <- function(input,output, session, values,
                                                     & !is.na(patternTab$liveView$pattern)),]
                 
                 
-                values$GlobalOpts$patternTable <- prevariable[prevariable$active,]
+                GlobalOpts(values)$patternTable <- prevariable[prevariable$active,]
                 
-                if(!nrow(values$GlobalOpts$patternTable)){stop('Please select at least one pattern as "active"!')}
+                if(!nrow(GlobalOpts(values)$patternTable)){stop('Please select at least one pattern as "active"!')}
                 
             withProgress(message = 'Please wait!', detail = "Finding Patterns", value = 0.5, {
                 FeatureTable(values) <- PatternFinder(FeatureTable(values),
-                                                      values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist],
-                                         peaks = parsePatterns(values$GlobalOpts$patternTable[!is.na(values$GlobalOpts$patternTable$`as_peak`)
-                                                                                              & values$GlobalOpts$patternTable$`as_peak`]),
-                                         losses = parsePatterns(values$GlobalOpts$patternTable[!is.na(values$GlobalOpts$patternTable$`as_loss`) 
-                                                                                               & values$GlobalOpts$patternTable$`as_loss`]),
+                                                      MSrawData(values)[MSLayout(values)$filelist],
+                                         peaks = parsePatterns(GlobalOpts(values)$patternTable[!is.na(GlobalOpts(values)$patternTable$`as_peak`)
+                                                                                              & GlobalOpts(values)$patternTable$`as_peak`]),
+                                         losses = parsePatterns(GlobalOpts(values)$patternTable[!is.na(GlobalOpts(values)$patternTable$`as_loss`) 
+                                                                                               & GlobalOpts(values)$patternTable$`as_loss`]),
                                          ppm = input$ppmdiff, mzdiff = input$mzdiff,
                                          noise = input$noise*0.01)
                     

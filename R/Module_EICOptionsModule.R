@@ -22,36 +22,36 @@ EICOptionsModule <- function(input,output, session,
   
   
   output$TICtoggle <- renderUI({
-    checkboxInput(ns("TICtoggle"),"TIC", value = values$GlobalOpts$TICtoggle)
+    checkboxInput(ns("TICtoggle"),"TIC", value = GlobalOpts(values)$TICtoggle)
   })
   
   observeEvent(input$TICtoggle,{
-    values$GlobalOpts$TICtoggle <- input$TICtoggle
+    GlobalOpts(values)$TICtoggle <- input$TICtoggle
     MseekOptions(TICtoggle = input$TICtoggle)
   })
   
   observeEvent(input$RTwindow,{
-    values$GlobalOpts$RTwindow <- input$RTwindow
+    GlobalOpts(values)$RTwindow <- input$RTwindow
     MseekOptions(RTwindow=input$RTwindow)
   })
   
   output$RTwindow <- renderUI({
     div(title= "Retention time window in EICs",
-        numericInput(ns("RTwindow"), "RT window (sec):", value =  values$GlobalOpts$RTwindow)
+        numericInput(ns("RTwindow"), "RT window (sec):", value =  GlobalOpts(values)$RTwindow)
     )
   })
   
   output$RTtoggle <- renderUI({
-    checkboxInput(ns("RTtoggle"),"Full RT range", value = values$GlobalOpts$RTtoggle)
+    checkboxInput(ns("RTtoggle"),"Full RT range", value = GlobalOpts(values)$RTtoggle)
   })
   
   observeEvent(input$RTtoggle,{
-    values$GlobalOpts$RTtoggle <- input$RTtoggle
+    GlobalOpts(values)$RTtoggle <- input$RTtoggle
     MseekOptions(RTtoggle=input$RTtoggle)
   })
   
   output$PPMwindow <- renderUI({
-    numericInput(ns("PPMwindow"),"Mass tol (ppm): ", value = values$GlobalOpts$PPMwindow, min = 0)
+    numericInput(ns("PPMwindow"),"Mass tol (ppm): ", value = GlobalOpts(values)$PPMwindow, min = 0)
   })
   # observeEvent(input$PPMwindow,{
   #   if(!is.null(MSData$active)){
@@ -59,12 +59,12 @@ EICOptionsModule <- function(input,output, session,
   #   }
   # })
   observeEvent(input$PPMwindow,{
-    values$GlobalOpts$PPMwindow <- input$PPMwindow
+    GlobalOpts(values)$PPMwindow <- input$PPMwindow
     MseekOptions(PPMwindow=input$PPMwindow)
   })
   
   output$plotCols <- renderUI({
-    numericInput(ns("plotCols"),"Plots per row: ", value = values$GlobalOpts$plotCols, min = 1)
+    numericInput(ns("plotCols"),"Plots per row: ", value = GlobalOpts(values)$plotCols, min = 1)
   })
   # observeEvent(input$plotCols,{
   #   if(!is.null(MSData$active)){
@@ -72,58 +72,58 @@ EICOptionsModule <- function(input,output, session,
   #   }
   # })
   observeEvent(input$plotCols,{
-    values$GlobalOpts$plotCols <- input$plotCols
+    GlobalOpts(values)$plotCols <- input$plotCols
     MseekOptions(plotCols=input$plotCols)
   })
   
   output$plotYzoom <- renderUI({
-    numericInput(ns("plotYzoom"),"Y-axis zoom: ", value = values$GlobalOpts$plotYzoom, min = 0.1)
+    numericInput(ns("plotYzoom"),"Y-axis zoom: ", value = GlobalOpts(values)$plotYzoom, min = 0.1)
   })
   observeEvent(input$plotYzoom,{
-    values$GlobalOpts$plotYzoom <- input$plotYzoom
+    GlobalOpts(values)$plotYzoom <- input$plotYzoom
     
     #Don't want this to be a default setting when loading new session
     # MseekOptions(plotYzoom=input$plotYzoom)
   })
   
   output$plotLw <- renderUI({
-    numericInput(ns("plotLw"),"Line width: ", value = values$GlobalOpts$plotLw, min = 1, step = 1)
+    numericInput(ns("plotLw"),"Line width: ", value = GlobalOpts(values)$plotLw, min = 1, step = 1)
   })
   observeEvent(input$plotLw,{
-    values$GlobalOpts$plotLw <- input$plotLw
+    GlobalOpts(values)$plotLw <- input$plotLw
     MseekOptions(plotLw=input$plotLw)
   })
   
   output$MLtoggle <- renderUI({
-    checkboxInput(ns("MLtoggle"),"Mark feature RT", value = values$GlobalOpts$MLtoggle)
+    checkboxInput(ns("MLtoggle"),"Mark feature RT", value = GlobalOpts(values)$MLtoggle)
   })
   observeEvent(input$MLtoggle,{
-    values$GlobalOpts$MLtoggle <- input$MLtoggle
+    GlobalOpts(values)$MLtoggle <- input$MLtoggle
     MseekOptions(MLtoggle=input$MLtoggle)
   })
   
   output$raisetoggle <- renderUI({
-    checkboxInput(ns("raiseToggle"),"Raise EICs", value = values$GlobalOpts$raiseToggle)
+    checkboxInput(ns("raiseToggle"),"Raise EICs", value = GlobalOpts(values)$raiseToggle)
   })
   observeEvent(input$raiseToggle,{
-    values$GlobalOpts$raiseToggle <- input$raiseToggle
-    MseekOptions(raiseToggle = values$GlobalOpts$raiseToggle)
+    GlobalOpts(values)$raiseToggle <- input$raiseToggle
+    MseekOptions(raiseToggle = GlobalOpts(values)$raiseToggle)
   })
   
   output$relplottoggle <- renderUI({
-    checkboxInput(ns("relPlotToggle"),"Relative intensities", value = values$GlobalOpts$relPlotToggle)
+    checkboxInput(ns("relPlotToggle"),"Relative intensities", value = GlobalOpts(values)$relPlotToggle)
   })
   observeEvent(input$relPlotToggle,{
-    values$GlobalOpts$relPlotToggle <- input$relPlotToggle
-    MseekOptions(relPlotToggle= values$GlobalOpts$relPlotToggle)
+    GlobalOpts(values)$relPlotToggle <- input$relPlotToggle
+    MseekOptions(relPlotToggle= GlobalOpts(values)$relPlotToggle)
   })
   
   
   output$plotCx <- renderUI({
-    numericInput(ns("plotCx"),"Font size: ", value = values$GlobalOpts$plotCx, min = 0.1, step = 0.1)
+    numericInput(ns("plotCx"),"Font size: ", value = GlobalOpts(values)$plotCx, min = 0.1, step = 0.1)
   })
   observeEvent(input$plotCx,{
-    values$GlobalOpts$plotCx <- input$plotCx
+    GlobalOpts(values)$plotCx <- input$plotCx
     MseekOptions(plotCx=input$plotCx)
   })
   
@@ -140,7 +140,7 @@ EICOptionsModule <- function(input,output, session,
   #   }
   # })
   observeEvent(input$colorscheme,{
-    values$GlobalOpts$colorscheme <- input$colorscheme
+    GlobalOpts(values)$colorscheme <- input$colorscheme
     MseekOptions(colorscheme=input$colorscheme)
   })
   
@@ -148,7 +148,7 @@ EICOptionsModule <- function(input,output, session,
     selectizeInput(ns("groupBy"),"Group by: ", 
                    choices= list("Group"= "grouping",
                               "Group2" = "grouping2"),
-                   selected = values$GlobalOpts$groupBy
+                   selected = GlobalOpts(values)$groupBy
     )
   })
   # observeEvent(input$colorscheme,{
@@ -157,7 +157,7 @@ EICOptionsModule <- function(input,output, session,
   #   }
   # })
   observeEvent(input$groupBy,{
-    values$GlobalOpts$groupBy <- input$groupBy
+    GlobalOpts(values)$groupBy <- input$groupBy
     # MseekOptions(colorscheme=input$colorscheme)
   })
   
@@ -167,7 +167,7 @@ EICOptionsModule <- function(input,output, session,
                                  "Group"= "grouping",
                                  "Group2" = "grouping2",
                                  "Mass shift"),
-                   selected = values$GlobalOpts$colorBy
+                   selected = GlobalOpts(values)$colorBy
     )
   })
   # observeEvent(input$colorscheme,{
@@ -176,7 +176,7 @@ EICOptionsModule <- function(input,output, session,
   #   }
   # })
   observeEvent(input$colorBy,{
-    values$GlobalOpts$colorBy <- input$colorBy
+    GlobalOpts(values)$colorBy <- input$colorBy
     # MseekOptions(colorscheme=input$colorscheme)
   })
 }

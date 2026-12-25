@@ -20,8 +20,9 @@ parseTitle <- function(scanInfo){
         return(
             paste0(basename(scanInfo$filename), "#",
                    scanInfo$acquisitionNum,
-                   " (", round(scanInfo$retentionTime/60,3), " min)",
-                   if(scanInfo$precursorMZ != 0){
+                   " (", round(scanInfo$retentionTime/60,3), " min / ",
+                   round(scanInfo$retentionTime,1), " sec)",
+                   if(isTRUE(scanInfo$precursorMZ != 0)){
                        paste0("\nParent m/z: ",
                               format(round(scanInfo$precursorMZ,5), 
                                      nsmall = 5, scientific = F))}else{""},

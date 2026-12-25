@@ -10,17 +10,13 @@ OptionsContainer(
   output,
   session,
   values = reactiveValues(projectData = NULL, featureTables = NULL, MSData = NULL,
-    GlobalOpts = NULL, MainPlotBox = NULL, MainTable = NULL)
+    GlobalOpts = NULL, MainTable = NULL)
 )
 
 OptionsContainerUI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with \code{\link[shiny]{callModule}()}}
-
-\item{output}{arguments necessary for use with \code{\link[shiny]{callModule}()}}
-
-\item{session}{arguments necessary for use with \code{\link[shiny]{callModule}()}}
+\item{input, output, session}{arguments necessary for use with \code{\link[shiny]{callModule}()}}
 
 \item{values}{a \code{\link[shiny]{reactiveValues}} object that in effect gives read and write access to external objects}
 
@@ -34,11 +30,11 @@ Container for modules in the Metaboseek Options box
 }
 \section{Functions}{
 \itemize{
-\item \code{OptionsContainer}: server logic module, to be called with \link[shiny]{callModule}()
+\item \code{OptionsContainer()}: server logic module, to be called with \link[shiny]{callModule}()
 
-\item \code{OptionsContainerUI}: returns the \code{shiny} UI elements for the Metaboseek options box, including the surrounding box
+\item \code{OptionsContainerUI()}: returns the \code{shiny} UI elements for the Metaboseek options box, including the surrounding box
+
 }}
-
 \section{MseekContainers}{
 
 Containers are used to keep the code organised and can be characterized

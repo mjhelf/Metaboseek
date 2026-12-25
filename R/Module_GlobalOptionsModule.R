@@ -19,7 +19,7 @@ GlobalOptionsModule <- function(input,output, session, values){
      
      div(id = ns("EnabledCoresDiv"), title= "How many cores should be used for parallel processing?",
          numericInput(ns('EnabledCores'), 'Enabled cores',
-                        value = values$GlobalOpts$enabledCores,
+                        value = GlobalOpts(values)$enabledCores,
                         min = 1,
                       max = parallel::detectCores(all.tests = FALSE, logical = TRUE),
                       step = 1)
@@ -32,7 +32,7 @@ GlobalOptionsModule <- function(input,output, session, values){
       div(id = ns("pAdjustMethodDiv"), title= "How to adjust p-values from ANOVA and T-test analyses. Choices are from R's p.adjust.methods",
           selectizeInput(ns('padjustmethod'), 'P-value adjustment Method',
                        choices = c("fdr", "holm", "hochberg", "hommel", "bonferroni", "BH", "BY"),
-                         selected = values$GlobalOpts$p.adjust.method,
+                         selected = GlobalOpts(values)$p.adjust.method,
                        
                        )
           
@@ -45,39 +45,39 @@ GlobalOptionsModule <- function(input,output, session, values){
          title = "How many features should be shown per page?",
          numericInput(ns('perPage'), 
                       'Per page',
-                      value = values$GlobalOpts$perPage,
+                      value = GlobalOpts(values)$perPage,
                       min = 1,
                       max = 200,
                       step = 1))
    })
    
    MSFolder <- callModule(FilePathModule, "msFolder",
-                          filepaths = reactive({values$GlobalOpts$filePaths}),
+                          filepaths = reactive({GlobalOpts(values)$filePaths}),
                           label = "Database Folder", description= "Select folder for MS annotation database",
                           displayFolder = T)
    
    MSFolder$dir <- .MseekOptions$msdatabaseFolder
      
     observeEvent(input$EnabledCores,{
-     values$GlobalOpts$enabledCores <- input$EnabledCores
+     GlobalOpts(values)$enabledCores <- input$EnabledCores
      MseekOptions(enabledCores = input$EnabledCores)
    })
     
     observeEvent(input$padjustmethod,{
-       values$GlobalOpts$p.adjust.method <- input$padjustmethod
+       GlobalOpts(values)$p.adjust.method <- input$padjustmethod
        MseekOptions(p.adjust.method = input$padjustmethod)
     })
    
    observeEvent(input$perPage,{
-     values$GlobalOpts$perPage <- input$perPage
+     GlobalOpts(values)$perPage <- input$perPage
      MseekOptions(perPage=input$perPage)
    })
   
    observeEvent(MSFolder$dir,{
-if(length(SiriusFolder$dir) > 0 
+if(length(MSFolder$dir) > 0 
    && !is.na(MSFolder$dir)
    ){
-       values$GlobalOpts$msdatabaseFolder <- MSFolder$dir
+       GlobalOpts(values)$msdatabaseFolder <- MSFolder$dir
        MseekOptions(msdatabaseFolder=MSFolder$dir)
      }
    }, ignoreInit =T)

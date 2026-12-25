@@ -19,19 +19,19 @@ SelectActiveTableModule <- function(input,output, session,
   
   output$activeTable <- renderUI({
     selectizeInput(ns('activeTable'), 'Active Table', 
-                   selected = values$featureTables$active, 
-                   choices = values$featureTables$index,
+                   selected = activeFT(values), 
+                   choices = FTindex(values),
                    multiple = FALSE)
   })  
   
   observeEvent(input$activeTable, { 
     
-    #  if(values$featureTables$active != input$activeTable){
+    #  if(activeFT(values) != input$activeTable){
 
     updateFT(values)
-    values$featureTables$tableSwitch <- TRUE
-    values$featureTables$active <- input$activeTable
-    values$featureTables$row_filters <- TRUE
+    featureTables(values)$tableSwitch <- TRUE
+    activeFT(values) <- input$activeTable
+    rowFilters(values) <- TRUE
     #  }
   }, priority = 1000)
   

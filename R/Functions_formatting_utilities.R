@@ -79,7 +79,7 @@ saveMseekSession <- function(values, path = NULL, MSData = T){
     
     if(!MSData){
         savedValues$MSData$MSnExp <- NULL
-        savedValues$MSData$data <- names(values$MSData$data)
+        savedValues$MSData$data <- names(MSrawData(values))
     }
     
     if(!is.null(path)){
@@ -142,7 +142,7 @@ loadMseekSession <- function(values, savedValues){
                                                         centroided. = T,
                                                         smoothed. = NA, mode = "onDisk")
             savedValues$MSData$data <- loadRawM(savedValues$MSData$data,
-                                                workers = values$GlobalOpts$enabledCores)
+                                                workers = GlobalOpts(values)$enabledCores)
             
             
             }

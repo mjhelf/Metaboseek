@@ -17,14 +17,13 @@ RtCorrViewModule <- function(input,output, session, values){
   
       tryCatch({    
       if(grepl("\\.[Rr][Dd][Ss]$", input$RtCorrLoad$datapath)){
-      values$MSData$RTcorr <- readRDS(file.path(values$projectData$projectFolder, 
-                                                "RTcorr_data.Rds"))
+      MSData(values)$RTcorr <- readRDS(input$RtCorrLoad$datapath)
       }else{
-    values$MSData$RTcorr <- attach(input$RtCorrLoad$datapath)$rtx
+    MSData(values)$RTcorr <- attach(input$RtCorrLoad$datapath)$rtx
       }
-    for(i in 1:length(values$MSData$RTcorr$noncorr)){
+    for(i in 1:length(MSData(values)$RTcorr$noncorr)){
       
-      values$MSData$RTcorr[["rtdiff"]][[i]] <- values$MSData$RTcorr$noncorr[[i]]-values$MSData$RTcorr$corr[[i]]
+      MSData(values)$RTcorr[["rtdiff"]][[i]] <- MSData(values)$RTcorr$noncorr[[i]]-MSData(values)$RTcorr$corr[[i]]
       
     }
     },
@@ -38,11 +37,11 @@ RtCorrViewModule <- function(input,output, session, values){
  
   
   output$rtcorr <- renderPlot({
-    if(!is.null(values$MSData$RTcorr)){
-      RTplot(values$MSData$RTcorr,
-             colscheme = values$GlobalOpts$colorscheme,
-             liwi =  2* values$GlobalOpts$plotLw,
-             cx = values$GlobalOpts$plotCx)
+    if(!is.null(MSData(values)$RTcorr)){
+      RTplot(MSData(values)$RTcorr,
+             colscheme = GlobalOpts(values)$colorscheme,
+             liwi =  2* GlobalOpts(values)$plotLw,
+             cx = GlobalOpts(values)$plotCx)
     }
     
   })

@@ -62,7 +62,7 @@ FindMS2ScansModule <- function(input,output, session, values,
   
   observeEvent(input$skipMS2search,{
     
-    if(!is.null(values$featureTables$tables[[values$featureTables$active]]$df$MS2scans)){
+    if(!is.null(FeatureTable(values)$df$MS2scans)){
 
       removeModal()
       internalValues$done <- TRUE
@@ -80,7 +80,7 @@ FindMS2ScansModule <- function(input,output, session, values,
         
       withProgress(message = 'Please wait!', detail = "Finding MS2 scans", value = 0.5, {
           FeatureTable(values) <- FTMS2scans(FeatureTable(values),
-                                             values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist],
+                                             MSrawData(values)[MSLayout(values)$filelist],
                                              ppm = input$MS2ppm,
                                              rtw = input$MS2rtw,
                                              uniqueMatch = input$rtMatch)

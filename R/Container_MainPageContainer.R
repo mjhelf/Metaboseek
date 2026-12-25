@@ -8,32 +8,31 @@
 #' 
 #' @export 
 MainPageContainer <- function(input,output, session,
-                              values = reactiveValues(projectData = values$projectData,
-                                                      featureTables = values$featureTables,
-                                                      MSData = values$MSData,
-                                                      GlobalOpts = values$GlobalOpts)){
+                              values = reactiveValues(projectData = NULL,
+                                                      featureTables = NULL,
+                                                      MSData = NULL,
+                                                      GlobalOpts = NULL)){
     
     ns <- NS(session$ns(NULL))
     
     
-    MainPlotBox <- callModule(MainPlotContainer, "mainplotbox",
-                              values = reactiveValues(projectData = values$projectData,
-                                                      featureTables = values$featureTables,
-                                                      MSData = values$MSData,
-                                                      GlobalOpts = values$GlobalOpts))
+    callModule(MainPlotContainer, "mainplotbox",
+                              values = reactiveValues(projectData = projectData(values),
+                                                      featureTables = featureTables(values),
+                                                      MSData = MSData(values),
+                                                      GlobalOpts = GlobalOpts(values)))
     
     callModule(OptionsContainer, "optionsbox",
-               values = reactiveValues(projectData = values$projectData,
-                                       featureTables = values$featureTables,
-                                       MSData = values$MSData,
-                                       GlobalOpts = values$GlobalOpts,
-                                       MainPlotBox = MainPlotBox))
+               values = reactiveValues(projectData = projectData(values),
+                                       featureTables = featureTables(values),
+                                       MSData = MSData(values),
+                                       GlobalOpts = GlobalOpts(values)))
     
     callModule(FeatureTableContainer, "maintabbox",
-               values = reactiveValues(featureTables = values$featureTables,
-                                       MSData = values$MSData,
-                                       GlobalOpts = values$GlobalOpts,
-                                       projectData = values$projectData))
+               values = reactiveValues(featureTables = featureTables(values),
+                                       MSData = MSData(values),
+                                       GlobalOpts = GlobalOpts(values),
+                                       projectData = projectData(values)))
     
     
     callModule(FilterContainer, "filtersort", values)

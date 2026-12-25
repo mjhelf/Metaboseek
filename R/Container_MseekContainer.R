@@ -24,7 +24,7 @@ MseekContainer <- function(input,output, session){
   callModule(MainPageContainer, "mainpagecontent", values)
   
   xcmsOut <- callModule(xcmsWidget, "xcmsMod",
-                        externalFilegroups = reactive({values$MSData$layouts[[values$MSData$active]]$rawgrouptable}),
+                        externalFilegroups = reactive({MSLayout(values)$rawgrouptable}),
                         static = list(servermode = .MseekOptions$serverMode,
                                       activateXCMS = .MseekOptions$activateXCMS,
                                       rootpath = .MseekOptions$filePaths,

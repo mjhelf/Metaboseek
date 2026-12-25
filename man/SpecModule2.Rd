@@ -10,60 +10,74 @@ SpecModule2(
   output,
   session,
   values,
-  reactives = reactive({     list(scantable = NULL, type = "ms2", spectrum = NULL,
-    specinfo = NULL, xrange = NULL, markermz = NULL) })
+  reactives = reactive({
+     list(scantable = NULL, type = "ms2", spectrum = NULL,
+    specinfo = NULL, xrange = NULL, markermz = NULL)
+ }),
+  layout = reactive({
+     list()
+ })
 )
 
 SpecModule2UI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{output}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{session}{arguments necessary for use with 
+\item{input, output, session}{arguments necessary for use with 
 \code{\link[shiny]{callModule}()}}
 
 \item{values}{a \code{\link[shiny]{reactiveValues}} object that in effect 
 gives read and write access to external objects}
 
-\item{reactives}{a list, wrapped in a \code{\link[shiny]{reactive}()} 
-expression with settings for this module. See \code{details}.}
+\item{reactives}{\code{reactive({})} list that specifies which spectrum to 
+show, see \code{details}. If NULL, nothing will be shown.}
+
+\item{layout}{\code{reactive({})} list with layout options, see \code{details}}
 
 \item{id}{id to be used to define a namespace via  \code{\link[shiny]{NS}()} 
 (must match \code{id} in \code{\link[shiny]{callModule}} 
 for the server Module)}
 }
 \value{
-If the server module for this Module returns something,
- it is described in \code{Details}.
+a \code{reactivevalues} object with the elements returned 
+by \code{\link{SpecplotWidget}()}, and \code{specinfo} for the current spectrum
 }
 \description{
 Module for interactive mass spectrum view
 }
 \details{
 \subsection{reactives}{
-Can either be a list with entries \code{scanTable} and \code{type}, 
-specifying inputs for the \link[Metaboseek]{getScanInfo}, OR
+Can either be a list with entries \code{scantable} and \code{type}, 
+specifying which scans to load from \code{MSData}, OR
 a list with entries \code{spectrum} and \code{specinfo}. 
 
 \describe{
-\item{scanTable}{}
-\item{type}{}
-\item{spectrum}{}
-\item{specinfo}{}
+\item{scantable}{data.frame with columns \code{file} and \code{scan}. If there 
+are multiple scans, the merged spectrum will be shown.}
+\item{type}{what the scan numbers represent: "ms1" or "ms2" (default) for
+ the index of an MS1 or MS2 scan, or "acquisition" for acquisition numbers}
+\item{spectrum}{matrix or data.frame with columns \code{mz} and \code{intensity}}
+\item{specinfo}{data.frame as returned by \code{\link{getScanInfo}()}}
+\item{xrange}{initial m/z range, by default the entire spectrum}
+\item{markermz}{place the marker on the peak closest to this m/z value
+ (see \code{ppm} in \code{layout})}
+\item{labels}{peak labels, see \code{\link{specplot2}()}. When used with a 
+\code{scantable}, only labels with an m/z value matching a peak in the spectrum are shown, 
+at the height of that peak.}
 }
+All other elements will be passed on to \code{\link{specplot2}()}
+}
+\subsection{layout}{
+Any of the layout options for \code{\link{SpecplotWidget}()}. By default,
+ \code{active} is TRUE and \code{height} is 450.
 }
 }
 \section{Functions}{
 \itemize{
-\item \code{SpecModule2}: Server module, to be called with \link[shiny]{callModule}()
+\item \code{SpecModule2()}: Server module, to be called with \link[shiny]{callModule}()
 
-\item \code{SpecModule2UI}: UI function for SpecModule2
+\item \code{SpecModule2UI()}: UI function for SpecModule2
+
 }}
-
 \examples{
 \dontrun{
 library(shiny)

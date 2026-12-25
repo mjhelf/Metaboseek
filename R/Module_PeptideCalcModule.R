@@ -62,7 +62,7 @@ PeptideCalcModule <- function(input,output, session, values){
             
             tempdf$mz <- sapply(MassTools::PeptideMF(tempdf$seq),  getExactMass)
             
-            if(length(values$GlobalOpts$Peptides.fixedMods)){
+            if(length(GlobalOpts(values)$Peptides.fixedMods)){
                 
                 AAcounts <- MassTools::countAAs(tempdf$seq)
                 
@@ -70,10 +70,10 @@ PeptideCalcModule <- function(input,output, session, values){
                 
                 tempdf$mz <- tempdf$mz + sapply(AAcounts,function(x){
                     if(length(x)){
-                m <- match(names(x), names(values$GlobalOpts$Peptides.fixedMods))
+                m <- match(names(x), names(GlobalOpts(values)$Peptides.fixedMods))
                 
                 if(any(!is.na(m))){
-                return(sum(x[!is.na(m)] * values$GlobalOpts$Peptides.fixedMods[na.omit(m)]))
+                return(sum(x[!is.na(m)] * GlobalOpts(values)$Peptides.fixedMods[na.omit(m)]))
                 }
                     }
                     return(0)
@@ -84,12 +84,12 @@ PeptideCalcModule <- function(input,output, session, values){
             
             if(input$checkptms){
                 tempdf <- MassTools::permutatePeptideMass(tempdf,
-                                                          values$GlobalOpts$Peptides.variableMods,
+                                                          GlobalOpts(values)$Peptides.variableMods,
                                                           chargeCol = input$chargesel,
                                                           sequenceCol = input$seqsel)
             }
             
-            newID <- paste0("table", length(values$featureTables$tables))
+            newID <- paste0("table", length(FTlist(values)))
             
             FeatureTable(values,
                          tableID = newID,

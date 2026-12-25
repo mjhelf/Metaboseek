@@ -50,28 +50,28 @@ VennDiagramModule <- function(input,output, session, values,
                  internalValues$Venn1$name,
                  internalValues$Venn2$name,
                  internalValues$Venn3$name,
-                 values$GlobalOpts$colorscheme,
+                 GlobalOpts(values)$colorscheme,
                  input$scaleVenn,
                  input$eulerCheck,
-                 values$featureTables$row_filters,
+                 rowFilters(values),
                  input$preFilter),{
                    
                    groups <- list()
                    fillcol <- character(0)
                    lwd <- integer(0)
                    
-                   availablecols <- do.call(values$GlobalOpts$colorscheme, list(n = 3, alpha = 0.6))
+                   availablecols <- do.call(GlobalOpts(values)$colorscheme, list(n = 3, alpha = 0.6))
                    
                    for( i in grep("Venn", names(internalValues), value = T)){
                      
                      if(!is.null(internalValues[[i]]$results) && !is.null(internalValues[[i]]$active) && internalValues[[i]]$active){
                        
-                       thisres <- if(length(internalValues[[i]]$results) == 1){rep(TRUE,nrow(values$featureTables$tables[[values$featureTables$active]]$df))}else{internalValues[[i]]$results}
+                       thisres <- if(length(internalValues[[i]]$results) == 1){rep(TRUE,nrow(FeatureTable(values)$df))}else{internalValues[[i]]$results}
 
                        
-                       if(input$preFilter && !is.null(values$featureTables$row_filters)){
+                       if(input$preFilter && !is.null(rowFilters(values))){
                          
-                         thisres <- thisres & values$featureTables$row_filters
+                         thisres <- thisres & rowFilters(values)
                          
                        }
                        
@@ -89,7 +89,7 @@ VennDiagramModule <- function(input,output, session, values,
                          
                          fillcol <- c(fillcol,availablecols[length(fillcol)+1])
                          
-                         lwd <- c(lwd,values$GlobalOpts$plotLw)
+                         lwd <- c(lwd,GlobalOpts(values)$plotLw)
                          
                        }
                        

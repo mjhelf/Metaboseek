@@ -48,14 +48,14 @@ MassShiftsModule <- function(input,output, session, values){
               row.names = F)
     
     #more elegant
-    #values$MSData$massShifts <- tab[tab$use,]
+    #MSData(values)$massShifts <- tab[tab$use,]
     
     #currently this works only:
     if(all(!tab$use)){
-      values$MSData$massShifts <- list(labs = "",
+      MSData(values)$massShifts <- list(labs = "",
                                        shifts = 0)
     }else{
-    values$MSData$massShifts <- list(labs = tab[tab$use,"Name"],
+    MSData(values)$massShifts <- list(labs = tab[tab$use,"Name"],
                                      shifts = tab[tab$use,"mz_shift"] )
     }
     

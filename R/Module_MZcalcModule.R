@@ -18,7 +18,7 @@ MZcalcModule <- function(input,output, session, values){
     
     selectizeInput(ns("formulacolumn"), "Molecular formula column:", 
                    selected = "formula",
-                   choices = colnames(values$featureTables$tables[[values$featureTables$active]]$df),
+                   choices = colnames(FeatureTable(values)$df),
                    multiple = F,
                    options = list(maxOptions = 10000))
     
@@ -63,10 +63,10 @@ MZcalcModule <- function(input,output, session, values){
         
           updateFT(values)
           
-        tabid <- paste0("table",length(values$featureTables$index))
-        names(tabid) <- paste0("mzcalc_", paste(input$chargesel, collapse = "_"), values$featureTables$tables[[values$featureTables$active]]$tablename)
+        tabid <- paste0("table",length(FTindex(values)))
+        names(tabid) <- paste0("mzcalc_", paste(input$chargesel, collapse = "_"), FeatureTable(values)$tablename)
         
-        newdf <-  calcMZs(values$featureTables$tables[[values$featureTables$active]]$df,
+        newdf <-  calcMZs(FeatureTable(values)$df,
                           charges = as.integer(input$chargesel), carrier = "H",
                           monoisotopic = T, mf_column = input$formulacolumn)
 
@@ -89,16 +89,16 @@ MZcalcModule <- function(input,output, session, values){
           
          
           #simpler:
-          values$featureTables$tables[[tabid]] <- constructFeatureTable(df = newdf,
+          FTlist(values)[[tabid]] <- constructFeatureTable(df = newdf,
                                                                         tablename = names(tabid),
                                                                         anagrouptable = NULL,
                                                                         editable = F)
-          #values$featureTables$tables[[tabid]]$df <- newdf
+          #FTlist(values)[[tabid]]$df <- newdf
           
-          values$featureTables$index <- c( values$featureTables$index, tabid)
-          values$featureTables$tableSwitch <- T
-          values$featureTables$active <- unname(tabid)
-          values$featureTables$row_filters <- TRUE
+          FTindex(values) <- c( FTindex(values), tabid)
+          featureTables(values)$tableSwitch <- T
+          activeFT(values) <- unname(tabid)
+          rowFilters(values) <- TRUE
           
           
           removeModal()

@@ -36,13 +36,13 @@ EICmodule <- function(input, output, session,
   
   
   ####External updates####
-  observeEvent(c(values$MSData$layouts[[values$MSData$active]]$grouping, internalValues$active),{
+  observeEvent(c(MSLayout(values)$grouping, internalValues$active),{
     
-    if(internalValues$active  && !is.null(values$MSData$layouts[[values$MSData$active]]$grouping)){
+    if(internalValues$active  && !is.null(MSLayout(values)$grouping)){
       
       #avoid issues with single file in a group:
       
-      tempchoices <- lapply(values$MSData$layouts[[values$MSData$active]]$grouping,basename)
+      tempchoices <- lapply(MSLayout(values)$grouping,basename)
       
       for(i in seq(length(tempchoices))){
         names(tempchoices[[i]]) <- tempchoices[[i]]
@@ -55,13 +55,13 @@ EICmodule <- function(input, output, session,
     }
   })
   
-  observeEvent(c(values$featureTables$Maintable$selected_rows),{
+  observeEvent(c(selectedRows(values)),{
     
-    if((is.null(input$hotl) || input$hotl)  && !is.null(values$featureTables$Maintable$selected_rows)){
-      internalValues$controls$mz <- values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]
+    if((is.null(input$hotl) || input$hotl)  && !is.null(selectedRows(values))){
+      internalValues$controls$mz <- MainTable(values)$liveView[selectedRows(values)[1],"mz"]
       
-      internalValues$controls$xrange <- c(max(0,values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"] - values$GlobalOpts$RTwindow),
-                                          values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"] + values$GlobalOpts$RTwindow)/60
+      internalValues$controls$xrange <- c(max(0,MainTable(values)$liveView[selectedRows(values)[1],"rt"] - GlobalOpts(values)$RTwindow),
+                                          MainTable(values)$liveView[selectedRows(values)[1],"rt"] + GlobalOpts(values)$RTwindow)/60
       
     }
   })
@@ -84,7 +84,7 @@ EICmodule <- function(input, output, session,
   observeEvent(input$selMZ,{
     if(internalValues$active && !input$hotl){
       internalValues$controls$mz <-  input$selMZ
-      # values$MSData$selectedFeats$mz <-  input$selMZ
+      # MSData(values)$selectedFeats$mz <-  input$selMZ
     }
   })
   
@@ -192,8 +192,8 @@ EICmodule <- function(input, output, session,
               ylim = if(!is.null(internalValues$controls$yrange)){internalValues$controls$yrange}else{internalValues$controls$maxyrange}, 
               xlim = if(!is.null(internalValues$controls$xrange)){internalValues$controls$xrange}else{internalValues$controls$maxxrange},
               legendtext = paste(sub("^([^.]*).*", "\\1",basename(row.names(internalValues$EICs[[1]])))),
-              colr = do.call(values$GlobalOpts$colorscheme, list(n = nrow(internalValues$EICs[[1]]), alpha=0.8)),
-              heading = if(input$EicTic){"TICs"}else{paste0("EIC for m/z ", round(input$selMZ,5), " +/- ",round(values$GlobalOpts$PPMwindow,1), " ppm")},
+              colr = do.call(GlobalOpts(values)$colorscheme, list(n = nrow(internalValues$EICs[[1]]), alpha=0.8)),
+              heading = if(input$EicTic){"TICs"}else{paste0("EIC for m/z ", round(input$selMZ,5), " +/- ",round(GlobalOpts(values)$PPMwindow,1), " ppm")},
               relto = NULL,
               TIC = input$EicTic,
               single = T,
@@ -231,7 +231,7 @@ EICmodule <- function(input, output, session,
   observeEvent(input$plainplot_click,{
     #print("click")
     if(internalValues$active){
-      if (values$GlobalOpts$keyinput.keydown == 16) {
+      if (GlobalOpts(values)$keyinput.keydown == 16) {
         internalValues$controls$click <- input$plainplot_click
         internalValues$controls$marker <- nearPoints(internalValues$controls$nearpoints,
                                                      input$plainplot_click,
@@ -245,7 +245,7 @@ EICmodule <- function(input, output, session,
       
       ###TEMPORARY FIX FOR BROKEN DOUBLECLICK, Ctrl + click
       
-      if (values$GlobalOpts$keyinput.keydown == 17) {
+      if (GlobalOpts(values)$keyinput.keydown == 17) {
         if (!is.null(input$plainplot_brush)) {
           
           
@@ -324,19 +324,19 @@ EICmodule <- function(input, output, session,
     toggleState(id = "selMZ", condition = if(is.null(input$hotl)){F}else{!input$hotl})
   })
   
-  observeEvent(c(internalValues$controls$mz, internalValues$files$selected, internalValues$active, values$GlobalOpts$PPMwindow, values$MSData$data),{ 
+  observeEvent(c(internalValues$controls$mz, internalValues$files$selected, internalValues$active, GlobalOpts(values)$PPMwindow, MSrawData(values)),{ 
     if(internalValues$active && length(internalValues$files$selected)>0 && !is.null(input$EicTic)){
       
       internalValues$EICs <- multiEICplus(adducts = c(0),
-                                          mz = data.frame(mzmin = max(1,internalValues$controls$mz-internalValues$controls$mz*values$GlobalOpts$PPMwindow*1e-6),
-                                                          mzmax = max(1,internalValues$controls$mz+internalValues$controls$mz*values$GlobalOpts$PPMwindow*1e-6)),
+                                          mz = data.frame(mzmin = max(1,internalValues$controls$mz-internalValues$controls$mz*GlobalOpts(values)$PPMwindow*1e-6),
+                                                          mzmax = max(1,internalValues$controls$mz+internalValues$controls$mz*GlobalOpts(values)$PPMwindow*1e-6)),
                                           rt = NULL, #data.frame(rtmin = min(internalValues$controls$xrange)*60, rtmax = min(internalValues$controls$xrange)*60),#  NULL,#data.frame(rtmin = FT$df$rt[1]-5, rtmax= FT$df$rt[1]+5),
                                           rnames = 1:length(internalValues$controls$mz),
-                                          rawdata= values$MSData$data[which(basename(names(values$MSData$data)) %in% internalValues$files$selected)],
-                                          RTcorr = if(is.null(input$interactiveRTcorr) || !input$interactiveRTcorr){NULL}else{values$MSData$RTcorr}
+                                          rawdata= MSrawData(values)[which(basename(names(MSrawData(values))) %in% internalValues$files$selected)],
+                                          RTcorr = if(is.null(input$interactiveRTcorr) || !input$interactiveRTcorr){NULL}else{MSData(values)$RTcorr}
       )
       
-      internalValues$controls$maxxrange <- range(sapply(lapply(values$MSData$data[which(basename(names(values$MSData$data)) %in% internalValues$files$selected)], slot, "scantime"),range))/60
+      internalValues$controls$maxxrange <- range(sapply(lapply(MSrawData(values)[which(basename(names(MSrawData(values))) %in% internalValues$files$selected)], slot, "scantime"),range))/60
       
       # print(names(internalValues$EICs[[1]][1,"rt"]))
       # print(unlist(mapply(rep,row.names(internalValues$EICs[[1]]), sapply(internalValues$EICs[[1]][,"scan"], length))))

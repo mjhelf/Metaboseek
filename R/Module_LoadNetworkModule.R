@@ -114,8 +114,8 @@ LoadNetworkModule <- function(input,output, session, values,
   # })
   
   FindMS2 <- callModule(FindMS2ScansModule, "findms2network",
-                        values = reactiveValues(featureTables = values$featureTables,
-                                                MSData = values$MSData),
+                        values = reactiveValues(featureTables = featureTables(values),
+                                                MSData = MSData(values)),
                         static = list(tooltip = "Make a new MS2 network from the current feature table",
                                       label = "New MS2 network")
   )
@@ -124,7 +124,7 @@ LoadNetworkModule <- function(input,output, session, values,
                              reactives = reactive({list(graphname = reactives()$active,
                                                         filename = paste0("networks/",reactives()$active))}),
                              values = reactiveValues(Networks = internalValues,
-                                                     projectData = values$projectData),
+                                                     projectData = projectData(values)),
                              static = list(tooltip = "Save Network as a graphml file",
                                            label = "",
                                            allowformats = list("Metaboseek Graph (.mskg)" = ".mskg",
@@ -146,7 +146,7 @@ LoadNetworkModule <- function(input,output, session, values,
             ),
             hr(),
             
-            if(!is.null(values$featureTables$tables[[values$featureTables$active]]$edges)){
+            if(!is.null(FeatureTable(values)$edges)){
               tagList(
                 p(strong("An edge table exists already for this feature table. do you want to keep using it?")),
                 div(title = "If not selected, a new edge table will be generated using the settings below (potentially time consuming).",
@@ -187,10 +187,10 @@ LoadNetworkModule <- function(input,output, session, values,
   output$edgeInfo <- renderUI({
     
     if(!is.null(input$cosThresh)
-       && !is.null(is.null(values$featureTables$tables[[values$featureTables$active]]$edges))){
+       && !is.null(is.null(FeatureTable(values)$edges))){
       
       p(paste0("With the current cutoff at ", input$cosThresh,", a network would contain ", 
-               sum(values$featureTables$tables[[values$featureTables$active]]$edges$cosine >= input$cosThresh),
+               sum(FeatureTable(values)$edges$cosine >= input$cosThresh),
                " edges."))
       
     }
@@ -210,7 +210,7 @@ LoadNetworkModule <- function(input,output, session, values,
           
         updateFT(values)
             
-            FeatureTable(values) <- getSpecList(FeatureTable(values), values$MSData$data,
+            FeatureTable(values) <- getSpecList(FeatureTable(values), MSrawData(values),
                                                 merge = TRUE,
                                                 noiselevel = input$noise*0.01,
                                                 ppm = input$ppmdiff, mzdiff = input$mzdiff,

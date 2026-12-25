@@ -48,55 +48,55 @@ output$mzUI <- renderUI({
                       selectizeInput(ns("selelements"), "Elements",
                                      choices = names(getOption("MassTools.elements")),
                                      multiple = T,
-                                     selected =   values$GlobalOpts$mzquery.elements,
+                                     selected =   GlobalOpts(values)$mzquery.elements,
                                      options = list(maxOptions = 10000)#c("C","H","N","O","P","S")
                                      )),
                column(2,
-                      numericInput(ns("mzcharge"), "Charge", value = values$GlobalOpts$mzquery.mzcharge, step=1) 
+                      numericInput(ns("mzcharge"), "Charge", value = GlobalOpts(values)$mzquery.mzcharge, step=1) 
                ),
                column(2,
-                      numericInput(ns("mzppm"), "ppm", value = values$GlobalOpts$mzquery.mzppm, step=0.1)),
+                      numericInput(ns("mzppm"), "ppm", value = GlobalOpts(values)$mzquery.mzppm, step=0.1)),
                column(2,
-                      numericInput(ns("minUnsat"), "min. DBE", value = values$GlobalOpts$mzquery.minUnsat, step=1)),
+                      numericInput(ns("minUnsat"), "min. DBE", value = GlobalOpts(values)$mzquery.minUnsat, step=1)),
                column(2,
-                      numericInput(ns("maxUnsat"), "max. DBE", value = values$GlobalOpts$mzquery.maxUnsat, step=1))
+                      numericInput(ns("maxUnsat"), "max. DBE", value = GlobalOpts(values)$mzquery.maxUnsat, step=1))
                ),
              
              fluidRow(
                column(3,
-                      textInput(ns("minelements"), label = "Minimum elements:", value = values$GlobalOpts$mzquery.minElements)
+                      textInput(ns("minelements"), label = "Minimum elements:", value = GlobalOpts(values)$mzquery.minElements)
                       ),
                column(3,
-                      textInput(ns("maxelements"), label = "Maximum elements:", value = values$GlobalOpts$mzquery.maxElements)),
+                      textInput(ns("maxelements"), label = "Maximum elements:", value = GlobalOpts(values)$mzquery.maxElements)),
                       
                column(3,
                       selectizeInput(ns("selparity"), "Parity", choices = list("either" = "either",
                                                                                "odd" = "o",
                                                                                "even" = "e"),
-                                     selected = values$GlobalOpts$mzquery.parity)),
+                                     selected = GlobalOpts(values)$mzquery.parity)),
                column(3,
-                      checkboxInput(ns("maxcounts"), label = "Element filter", value = values$GlobalOpts$mzquery.maxcounts))
+                      checkboxInput(ns("maxcounts"), label = "Element filter", value = GlobalOpts(values)$mzquery.maxcounts))
                ),
              
              fluidRow(
                column(3,
-                      checkboxInput(ns("valencefilter"), label = "Valence filters", value = values$GlobalOpts$mzquery.valencefilter)),
+                      checkboxInput(ns("valencefilter"), label = "Valence filters", value = GlobalOpts(values)$mzquery.valencefilter)),
              column(3,
-                    checkboxInput(ns("hcratio"), label = "H/C ratio", value = values$GlobalOpts$mzquery.hcratio)),
+                    checkboxInput(ns("hcratio"), label = "H/C ratio", value = GlobalOpts(values)$mzquery.hcratio)),
       column(3,
-             checkboxInput(ns("moreratios"), label = "NOPS/C ratio", value = values$GlobalOpts$mzquery.moreratios)),
+             checkboxInput(ns("moreratios"), label = "NOPS/C ratio", value = GlobalOpts(values)$mzquery.moreratios)),
     column(3,
-           checkboxInput(ns("elementheuristic"), label = "Element filter 2", value = values$GlobalOpts$mzquery.elementheuristic))
+           checkboxInput(ns("elementheuristic"), label = "Element filter 2", value = GlobalOpts(values)$mzquery.elementheuristic))
 
                
              ),
     fluidRow(
       column(3,
-             selectizeInput(ns("source"), label = "source", choices = c(internalValues$sources, "custom"), selected = values$GlobalOpts$mzquery.source)),
+             selectizeInput(ns("source"), label = "source", choices = c(internalValues$sources, "custom"), selected = GlobalOpts(values)$mzquery.source)),
       column(3,
-             numericInput(ns("mzquery"), label = "custom m/z:", value = values$GlobalOpts$mzquery.customMZ)),
+             numericInput(ns("mzquery"), label = "custom m/z:", value = GlobalOpts(values)$mzquery.customMZ)),
       column(3,
-             checkboxInput(ns("autoCalc"), label = "Calculate automatically", value = values$GlobalOpts$mzquery.autoCalc),
+             checkboxInput(ns("autoCalc"), label = "Calculate automatically", value = GlobalOpts(values)$mzquery.autoCalc),
              htmlOutput(ns("mzInfo"))),
       column(2,
              actionButton(ns("mzButton"), "calculate")),
@@ -122,45 +122,45 @@ observeEvent(c(input$selelements, input$mzppm, input$mzcharge,
                ),{
   
                    
-  if(length(input$selelements) >0 && (is.null(values$GlobalOpts$mzquery.elements) 
-                                      || !all(input$selelements %in% values$GlobalOpts$mzquery.elements)
-                                      || !all(values$GlobalOpts$mzquery.elements %in% input$selelements)
+  if(length(input$selelements) >0 && (is.null(GlobalOpts(values)$mzquery.elements) 
+                                      || !all(input$selelements %in% GlobalOpts(values)$mzquery.elements)
+                                      || !all(GlobalOpts(values)$mzquery.elements %in% input$selelements)
                                       )){
-  values$GlobalOpts$mzquery.elements <- input$selelements
+  GlobalOpts(values)$mzquery.elements <- input$selelements
   
                    }
   
-  values$GlobalOpts$mzquery.mzppm <- input$mzppm
-  values$GlobalOpts$mzquery.mzcharge <- input$mzcharge
+  GlobalOpts(values)$mzquery.mzppm <- input$mzppm
+  GlobalOpts(values)$mzquery.mzcharge <- input$mzcharge
   
-  values$GlobalOpts$mzquery.minUnsat <- input$minUnsat
-  values$GlobalOpts$mzquery.maxUnsat <- input$maxUnsat
+  GlobalOpts(values)$mzquery.minUnsat <- input$minUnsat
+  GlobalOpts(values)$mzquery.maxUnsat <- input$maxUnsat
   
-  values$GlobalOpts$mzquery.minElements <- input$minelements
-  values$GlobalOpts$mzquery.maxElements <- input$maxelements
+  GlobalOpts(values)$mzquery.minElements <- input$minelements
+  GlobalOpts(values)$mzquery.maxElements <- input$maxelements
   
   
-  values$GlobalOpts$mzquery.parity <- input$selparity
-  values$GlobalOpts$mzquery.maxcounts <- input$maxcounts
+  GlobalOpts(values)$mzquery.parity <- input$selparity
+  GlobalOpts(values)$mzquery.maxcounts <- input$maxcounts
   
-  values$GlobalOpts$mzquery.valencefilter <- input$valencefilter
-  values$GlobalOpts$mzquery.hcratio <- input$hcratio
+  GlobalOpts(values)$mzquery.valencefilter <- input$valencefilter
+  GlobalOpts(values)$mzquery.hcratio <- input$hcratio
   
-  values$GlobalOpts$mzquery.moreratios <- input$moreratios
-  values$GlobalOpts$mzquery.elementheuristic <- input$elementheuristic
+  GlobalOpts(values)$mzquery.moreratios <- input$moreratios
+  GlobalOpts(values)$mzquery.elementheuristic <- input$elementheuristic
 
-  values$GlobalOpts$mzquery.source <- input$source
-  values$GlobalOpts$mzquery.customMZ <- input$mzquery
-  values$GlobalOpts$mzquery.autoCalc <- input$autoCalc
+  GlobalOpts(values)$mzquery.source <- input$source
+  GlobalOpts(values)$mzquery.customMZ <- input$mzquery
+  GlobalOpts(values)$mzquery.autoCalc <- input$autoCalc
   
   
     
 })
 
-observeEvent(values$GlobalOpts$mzquery.elements,{
-            # if(length(values$GlobalOpts$mzquery.elements) >0 
-             #   && (is.null(values$GlobalOpts$mzquery.elements))){
-    values$GlobalOpts$mzquery.InitializedElements <- initializeElements(values$GlobalOpts$mzquery.elements)
+observeEvent(GlobalOpts(values)$mzquery.elements,{
+            # if(length(GlobalOpts(values)$mzquery.elements) >0 
+             #   && (is.null(GlobalOpts(values)$mzquery.elements))){
+    GlobalOpts(values)$mzquery.InitializedElements <- initializeElements(GlobalOpts(values)$mzquery.elements)
              #}
 })
 
@@ -195,7 +195,7 @@ mzauto <- reactive({
                                summarize = F,  
                                z = input$mzcharge,
                                ppm = input$mzppm,
-                               elements = values$GlobalOpts$mzquery.InitializedElements,
+                               elements = GlobalOpts(values)$mzquery.InitializedElements,
                                BPPARAM = NULL,#bpparam(),
                                Filters = list(DBErange = c(input$minUnsat,input$maxUnsat),
                                               minElements = input$minelements,
@@ -233,7 +233,7 @@ mztab <- eventReactive(input$mzButton,{
     return(list(table = calcMF(mzi, 
                                summarize = F,  
                                z = input$mzcharge,
-                               elements = values$GlobalOpts$mzquery.InitializedElements,
+                               elements = GlobalOpts(values)$mzquery.InitializedElements,
                                ppm = input$mzppm,
                                BPPARAM = NULL,#bpparam(),
                                Filters = list(DBErange = c(input$minUnsat,input$maxUnsat),
@@ -274,14 +274,14 @@ observeEvent(input$mzButton2,{
     
         updateFT(values)
         
-      res <- data.frame(predicted_MFs =if(!is.null(values$featureTables$tables[[values$featureTables$active]]$df$predicted_MFs)){
-        values$featureTables$tables[[values$featureTables$active]]$df$predicted_MFs}
+      res <- data.frame(predicted_MFs =if(!is.null(FeatureTable(values)$df$predicted_MFs)){
+        FeatureTable(values)$df$predicted_MFs}
         else{
-          character(nrow(values$featureTables$tables[[values$featureTables$active]]$df))
+          character(nrow(FeatureTable(values)$df))
           },
                         stringsAsFactors = F)
     
-    res$predicted_MFs[values$featureTables$row_filters] <- calcMF(values$featureTables$tables[[values$featureTables$active]]$df$mz[values$featureTables$row_filters], 
+    res$predicted_MFs[rowFilters(values)] <- calcMF(FeatureTable(values)$df$mz[rowFilters(values)], 
                                summarize = T,  
                                z = input$mzcharge,
                                ppm = input$mzppm,
@@ -297,7 +297,7 @@ observeEvent(input$mzButton2,{
                                               moreRatios = input$moreratios,
                                               elementHeuristic = input$elementheuristic))
     
-    values$featureTables$tables[[values$featureTables$active]] <- updateFeatureTable(values$featureTables$tables[[values$featureTables$active]],res)
+    FeatureTable(values) <- updateFeatureTable(FeatureTable(values),res)
     
 
     })

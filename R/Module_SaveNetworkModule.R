@@ -31,7 +31,7 @@ SaveNetworkModule <- function(input,output, session,
   
   observeEvent(input$savenetwork,{
     
-    if(!is.null(reactives()$graphname) &&  reactives()$graphname %in% names(values$Networks) ){
+    if(!is.null(reactives()$graphname) &&  reactives()$graphname %in% names(Networks(values)) ){
     
     showModal(
       modalDialog(
@@ -79,7 +79,7 @@ SaveNetworkModule <- function(input,output, session,
   output$modalDownload <- downloadHandler(filename= function(){paste0(basename(reactives()$filename),internalValues$selectedFormat)}, 
                                           content = function(file){
                                             try({
-                                                saveMseekGraph(values$Networks[[reactives()$graphname]],
+                                                saveMseekGraph(Networks(values)[[reactives()$graphname]],
                                                                file,
                                                                writeGraphML = internalValues$selectedFormat == ".graphML",
                                                                writeRDS = internalValues$selectedFormat == ".mskg"
@@ -100,18 +100,18 @@ SaveNetworkModule <- function(input,output, session,
   
   observeEvent(input$modalProjectFolder,{
     
-    if(!is.null(values$projectData$projectFolder)){
+    if(!is.null(projectFolder(values))){
       
-      if(!dir.exists(dirname(file.path(values$projectData$projectFolder, reactives()$filename)))){
-        dir.create(dirname(file.path(values$projectData$projectFolder, reactives()$filename)), recursive = T)
+      if(!dir.exists(dirname(file.path(projectFolder(values), reactives()$filename)))){
+        dir.create(dirname(file.path(projectFolder(values), reactives()$filename)), recursive = T)
       }
       
-        saveMseekGraph(values$Networks[[reactives()$graphname]],
-                       file.path(values$projectData$projectFolder, reactives()$filename),
+        saveMseekGraph(Networks(values)[[reactives()$graphname]],
+                       file.path(projectFolder(values), reactives()$filename),
                        writeGraphML = TRUE, writeRDS = TRUE
                        )
 
-      showNotification(paste("Network saved in project folder as: ", file.path(values$projectData$projectFolder, reactives()$filename)), duration = 10)
+      showNotification(paste("Network saved in project folder as: ", file.path(projectFolder(values), reactives()$filename)), duration = 10)
       removeModal()
       
     }

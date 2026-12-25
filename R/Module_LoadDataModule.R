@@ -39,8 +39,8 @@ LoadDataModule <- function(input,output, session,
   
   
   Table <- callModule(LoadTableModule, "table",
-                           values = reactiveValues(projectData = values$projectData,
-                                                   featureTables = values$featureTables),
+                           values = reactiveValues(projectData = projectData(values),
+                                                   featureTables = featureTables(values)),
                            static = list(tooltip = "Load a Feature Table",
                                          label = "Load Feature Table",
                                          format = list(header = TRUE,
@@ -52,17 +52,17 @@ LoadDataModule <- function(input,output, session,
   )
   
   Projectfolder <- callModule(SelectProjectFolderModule, "projectfolder",
-                        values = reactiveValues(projectData = values$projectData,
-                                                featureTables = values$featureTables,
-                                                MSData = values$MSData,
-                                                GlobalOpts = values$GlobalOpts)
+                        values = reactiveValues(projectData = projectData(values),
+                                                featureTables = featureTables(values),
+                                                MSData = MSData(values),
+                                                GlobalOpts = GlobalOpts(values))
   )
 
   Msdata <- callModule(LoadMSDataModule, "msdata",
-                             values = reactiveValues(projectData = values$projectData,
-                                                     featureTables = values$featureTables,
-                                                     MSData = values$MSData,
-                                                     GlobalOpts = values$GlobalOpts)
+                             values = reactiveValues(projectData = projectData(values),
+                                                     featureTables = featureTables(values),
+                                                     MSData = MSData(values),
+                                                     GlobalOpts = GlobalOpts(values))
   )
   
   callModule(LoadSessionModule, "loadsession",values)
@@ -75,8 +75,8 @@ LoadDataModule <- function(input,output, session,
   output$showfolder <- renderUI({
     
     p(
-      if(is.null(values$projectData$projectFolder)){"No Project Folder currently selected"}
-      else{paste("Current Project Folder:",  values$projectData$projectFolder)}
+      if(is.null(projectFolder(values))){"No Project Folder currently selected"}
+      else{paste("Current Project Folder:",  projectFolder(values))}
     )
     
   })

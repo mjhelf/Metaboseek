@@ -9,29 +9,28 @@ SpecplotWidget(
   input,
   output,
   session,
-  reactives = reactive({     list(x = NULL, y = NULL, norm = NULL, cx = 1.5, k = 10,
-    fileName = "title", yrange = c(0, 100), xrange = NULL, maxi = NULL, labels = NULL,
-    mar = c(4, 6, 6, 2), ylab = "Relative Intensity (\%)", ylabshift = 0) }),
-  layout = reactive({     list(active = T, height = 550, selectCallback = T) }),
-  keys = reactive({     "NO" })
+  reactives = reactive({
+     list(spectrum = NULL, markermz = NULL, xrange = NULL)
+ }),
+  layout = reactive({
+     list(active = T, height = 550, selectCallback = T)
+ }),
+  keys = reactive({
+     "NO"
+ })
 )
 
 SpecplotWidgetUI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with 
+\item{input, output, session}{arguments necessary for use with 
 \code{\link[shiny]{callModule}()}}
 
-\item{output}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
+\item{reactives}{a \link[shiny]{reactive} list with \code{spectrum} and other 
+arguments for \code{\link{specplot2}()}. An additional element
+\code{markermz} can be used to mark the peak closest to this m/z value.}
 
-\item{session}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{reactives}{a list, wrapped in a \code{\link[shiny]{reactive}()} 
-expression with settings for this module. See \code{details}.}
-
-\item{layout}{a \link[shiny]{reactive} list with layout options}
+\item{layout}{a \link[shiny]{reactive} list with layout options, see \code{details}}
 
 \item{keys}{a \link[shiny]{reactive} object registering keystrokes}
 
@@ -39,13 +38,47 @@ expression with settings for this module. See \code{details}.}
 (must match \code{id} in \code{\link[shiny]{callModule}} 
 for the server Module)}
 }
+\value{
+a \code{reactivevalues} object, including these elements:
+\describe{
+\item{plotArgs}{list of arguments for \code{\link{specplot2}()} that 
+reproduce the current view}
+\item{marker}{data.frame with the selected peak (\code{mz} and relative \code{intensity})}
+\item{hover}{data.frame with the peak closest to the cursor}
+\item{data}{data.frame with \code{mz} and relative \code{intensity} of all peaks}
+\item{zoom}{list with \code{xrange}, \code{yrange} (\code{NULL} if not zoomed in) and
+ \code{origin} of the current view ("data", "user" or "link")}
+}
+}
 \description{
-Module for interactive mass spectrum view
+Module for interactive mass spectrum view: plots a spectrum with 
+\code{\link{specplot2}()} and handles zooming, hovering and peak selection.
+}
+\details{
+\subsection{layout}{
+\describe{
+\item{active}{if not TRUE, nothing will be shown}
+\item{height}{plot height in pixels}
+\item{selectCallback}{if TRUE, plot is interactive}
+\item{highlights}{data.frame with columns \code{mz} and \code{intensity} 
+(absolute intensities), peaks to be highlighted in blue}
+\item{ppm}{m/z tolerance for finding the peak closest to \code{markermz}}
+\item{tooltip}{text to be shown when hovering over the plot}
+\item{showHover}{if TRUE, highlight the peak closest to the cursor in green}
+\item{brushDirection}{"x" to zoom along the m/z axis only, "xy" to 
+zoom in on the intensity axis as well}
+\item{maxxrange}{m/z range to show when not zoomed in. By default,
+ this is the range of the spectrum}
+\item{xlink}{\code{NULL} or a list with elements \code{id} and \code{xrange}. 
+Whenever \code{id} changes, the spectrum will zoom to \code{xrange} 
+(or zoom out if \code{xrange} is \code{NULL}).}
+}
+}
 }
 \section{Functions}{
 \itemize{
-\item \code{SpecplotWidget}: Server module, to be called with \link[shiny]{callModule}()
+\item \code{SpecplotWidget()}: Server module, to be called with \link[shiny]{callModule}()
 
-\item \code{SpecplotWidgetUI}: UI function for SpecplotWidget
+\item \code{SpecplotWidgetUI()}: UI function for SpecplotWidget
+
 }}
-

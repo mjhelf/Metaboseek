@@ -51,7 +51,7 @@ PeptideModificationsModule <- function(input,output, session, values){
                                                                      mass = 57.02146)
     )
     
-    observeEvent(values$GlobalOpts,{
+    observeEvent(GlobalOpts(values),{
         
         
         prevariable <- internalValues$Peptides.variableMods[(!is.na(internalValues$Peptides.variableMods$active)
@@ -63,7 +63,7 @@ PeptideModificationsModule <- function(input,output, session, values){
         
         
         
-        values$GlobalOpts$Peptides.variableMods <- prevariable[prevariable$active,]
+        GlobalOpts(values)$Peptides.variableMods <- prevariable[prevariable$active,]
         
         
         
@@ -76,7 +76,7 @@ PeptideModificationsModule <- function(input,output, session, values){
         
         names(prefixed2) <- prefixed$AA
         
-        values$GlobalOpts$Peptides.fixedMods <-  prefixed2
+        GlobalOpts(values)$Peptides.fixedMods <-  prefixed2
         
         
         
@@ -101,14 +101,14 @@ PeptideModificationsModule <- function(input,output, session, values){
                reactives = reactive({list(df = variableTab$liveView,
                                           filename = file.path("Table_grouping",
                                                                paste0("variableModifications.tsv")))}),
-               values = reactiveValues(projectData = values$projectData),
+               values = reactiveValues(projectData = projectData(values)),
                static = list(tooltip = "Save variable modification table",
                              label = "Save",
                              format = c("tsv"))
     )
     
     TableLoader <- callModule(LoadTableModule, "loadvariable",
-                              values = reactiveValues(projectData = values$projectData,
+                              values = reactiveValues(projectData = projectData(values),
                                                       featureTables = NULL),
                               static = list(tooltip = "Load variable modification table",
                                             label = "Load",
@@ -161,7 +161,7 @@ PeptideModificationsModule <- function(input,output, session, values){
                                                 ]
             
             
-            values$GlobalOpts$Peptides.variableMods <- prevariable[prevariable$active,]
+            GlobalOpts(values)$Peptides.variableMods <- prevariable[prevariable$active,]
             
             
             
@@ -182,7 +182,7 @@ PeptideModificationsModule <- function(input,output, session, values){
             
             names(prefixed2) <- prefixed$AA
             
-            values$GlobalOpts$Peptides.fixedMods <-  prefixed2
+            GlobalOpts(values)$Peptides.fixedMods <-  prefixed2
             
         }, error = function(e){warning(e)})
         

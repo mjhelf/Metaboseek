@@ -31,11 +31,11 @@ MS2BrowserModule <- function(input,output, session,
                                                                                                 invertReadOnly = NULL
                                                                                             ))})
   )
-  observeEvent(c(input$ppmSearch,input$rtSearch,values$featureTables$Maintable$selected_rows),{ 
-      if(length(values$featureTables$Maintable$selected_rows) > 0 ){
-          internalValues$spectab <- Parentsearch(values$MSData$data,
-                                                 mz = values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"],
-                                                 rt = values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"],
+  observeEvent(c(input$ppmSearch,input$rtSearch,selectedRows(values)),{ 
+      if(length(selectedRows(values)) > 0 ){
+          internalValues$spectab <- Parentsearch(MSrawData(values),
+                                                 mz = MainTable(values)$liveView[selectedRows(values)[1],"mz"],
+                                                 rt = MainTable(values)$liveView[selectedRows(values)[1],"rt"],
                                                  ppm = input$ppmSearch,
                                                  rtw = input$rtSearch)
           
@@ -61,117 +61,76 @@ MS2BrowserModule <- function(input,output, session,
     )
   })
   
-  ###MAKE SPECTRUM FROM selected scans, to be used multiple times, for SIRIUS as well as plotting
+  ###currently selected scans in the format required for SpecModule2, 
+  ###to be used multiple times, for SIRIUS as well as plotting
   specEngine <- reactive({
       
-      moreArgs <- list(k = 20)
+      spectab <- internalValues$spectab
       
-      sel <- if(length(selectScan()$props$selected_rows) == 0 && !is.null(internalValues$spectab$file)){
-          #print(internalValues$spectab)
-          list(File = internalValues$spectab$file,
-               scan = internalValues$spectab$scan,
-               rt = internalValues$spectab$rt)
-      }else if (!is.null(internalValues$spectab$file)){
-          list(File = internalValues$spectab$file[selectScan()$props$selected_rows],
-               scan = internalValues$spectab$scan[selectScan()$props$selected_rows],
-               rt = internalValues$spectab$rt[selectScan()$props$selected_rows])
+      if(is.null(spectab$file)){return(NULL)}
+      
+      sel <- selectScan()$props$selected_rows
+      
+      if(length(sel) == 0){
+          #use all scans if none are selected
+          markermz <- mean(spectab$parentMz)
       }else{
-          NULL
+          spectab <- spectab[sel,]
+          markermz <- spectab$parentMz[1]
       }
       
+      if(nrow(spectab) == 0){return(NULL)}
       
-      if(length(Sirius$activeMF)>0 
-         && !is.null(Sirius$activeMF[["trees_json"]]) 
-         && length(Sirius$activeMF[["trees_json"]]$fragments)> 0){
-          
-          fragments <- Sirius$activeMF[["trees_json"]]
-          
-          inttemp <- sapply(fragments$fragments,function(x){x$relativeIntensity})
-          mztemp <- sapply(fragments$fragments,function(x){x$mz})
-          labs <- paste0(format(round(mztemp,5),nsmall = 5, scientific = F), " (", sapply(fragments$fragments,function(x){x$molecularFormula}), ")")
-          
-          
-          if(any(inttemp>0)){
-              moreArgs$labels <- data.frame(x = mztemp[inttemp>=0.02],
-                                            y = inttemp[inttemp>=0.02]*100,
-                                            label = labs[inttemp>=0.02],
-                                            stringsAsFactors = F)
-          }
-          
-      }
-      
-      list(spec = list(xrange = NULL,
-                       yrange = NULL,
-                       maxxrange = NULL,
-                       maxyrange = NULL,
-                       sel = sel,
-                       data = NULL,
-                       mz =  if(length(selectScan()$props$selected_rows) == 0 && !is.null(internalValues$spectab$file)){
-                           mean(internalValues$spectab$parentMz)}else{
-                               internalValues$spectab$parentMz[selectScan()$props$selected_rows[1]]},
-                       MS2 = T),
-           layout = list(lw = 1,
-                         cex = 1.5,
-                         controls = F,
-                         ppm = 5,
-                         active = if(!is.null(internalValues$spectab) 
-                                     #&& !is.null(selectScan()$props$selected_rows)
-                         ){T}else{F},
-                         highlights = NULL,
-                         height = 350),
-           msdata = values$MSData$data,
-           moreArgs = moreArgs)
-      
-      
+      list(scantable = data.frame(file = as.character(spectab$file),
+                                  scan = spectab$scan,
+                                  rt = spectab$rt,
+                                  stringsAsFactors = F),
+           type = "ms2",
+           markermz = markermz,
+           k = 20,
+           labels = siriusLabels(Sirius$activeMF[["trees_json"]]))
   })
   
-  iSpec2 <- callModule(MultiSpecmodule,"Spec2", tag = ns("Spec2"),
-                       set = specEngine,
-                       keys = reactive({keys()}),
+  iSpec2 <- callModule(MultiSpecmodule,"Spec2",
+                       values = reactiveValues(MSData = MSData(values),
+                                               GlobalOpts = GlobalOpts(values)),
+                       reactives = specEngine,
                        static = list(title = "MS2 spectra")
   )
   
   
   SpecView1 <- callModule(SpecModule2, "specview1",
-                          reactives = reactive({
-                              if(is.null(specEngine()$spec$sel)
-                                 || !length(specEngine()$spec$sel$scan)){NULL}else{
-                                     return(list(scantable = data.frame(file = specEngine()$spec$sel$File,
-                                                                        scan = specEngine()$spec$sel$scan,
-                                                                        stringsAsFactors = F),
-                                                 type = "ms2"))
-                                 }
-                          }),
+                          reactives = specEngine,
                           values = values)
   
   
   
-  FReport <- callModule(FeatureReportModule, "freport",values = reactiveValues(MSData = values$MSData,
-                                                                               featureTables = values$featureTables,
-                                                                               GlobalOpts = values$GlobalOpts),
+  FReport <- callModule(FeatureReportModule, "freport",values = reactiveValues(MSData = MSData(values),
+                                                                               featureTables = featureTables(values),
+                                                                               GlobalOpts = GlobalOpts(values)),
                         MS2feed = specEngine,
                         tree = reactive({if(length(Sirius$activeMF)>0){Sirius$activeMF[["trees_dot"]]}else{NULL}}),
                         fragments = reactive({if(length(Sirius$activeMF)>0){Sirius$activeMF[["trees_json"]]}else{NULL}}))
   
   
   ####NETWORK RELATED
-  Networks <- callModule(LoadNetworkModule, "loadnetworks", values = reactiveValues(featureTables = values$featureTables,
-                                                                                    MSData = values$MSData,
-                                                                                    projectData = values$projectData),
+  Networks <- callModule(LoadNetworkModule, "loadnetworks", values = reactiveValues(featureTables = featureTables(values),
+                                                                                    MSData = MSData(values),
+                                                                                    projectData = projectData(values)),
                          reactives = reactive({list(active = NetMod$active)}),
-                         layoutFunction = reactive({values$GlobalOpts$graph.layouts.selected}))
+                         layoutFunction = reactive({GlobalOpts(values)$graph.layouts.selected}))
   
   NetMod <- callModule(NetworkModule, "shownetworks", values = reactiveValues(Networks = Networks,
-                                                                              featureTables = values$featureTables,
-                                                                              MSData = values$MSData,
-                                                                              GlobalOpts = values$GlobalOpts),
+                                                                              featureTables = featureTables(values),
+                                                                              MSData = MSData(values),
+                                                                              GlobalOpts = GlobalOpts(values)),
                        reactives = reactive({list(active = T)}),
                        static = list(noSelection = T),
                        keys = reactive({keys()}))
   
   
   SimplifyMod <- callModule(SimplifyNetworkModule, 'simplify', values = reactiveValues(Networks = Networks,
-                                                                                       GlobalOpts = values$GlobalOpts),
+                                                                                       GlobalOpts = GlobalOpts(values)),
                             reactives = reactive({list(activeNetwork = NetMod$active)}))
   
   
@@ -253,30 +212,30 @@ MS2BrowserModule <- function(input,output, session,
   })
   
   observeEvent(NetMod$marker$vertex,{ 
-      if(!is.null(NetMod$marker$vertex) & !is.null(values$MSData$data)){
-          internalValues$spectab <- makeScanlist2(vertex_attr(NetMod$activelayout$graph,"MS2scans", NetMod$marker$vertex), MSData = values$MSData$data)[[1]]  
+      if(!is.null(NetMod$marker$vertex) & !is.null(MSrawData(values))){
+          internalValues$spectab <- makeScanlist2(vertex_attr(NetMod$activelayout$graph,"MS2scans", NetMod$marker$vertex), MSData = MSrawData(values))[[1]]  
       }
   })
   
   #control highlights in network here
-  observeEvent(values$featureTables$Maintable$selected_rows,{
+  observeEvent(selectedRows(values),{
       tryCatch({
           if(!is.null(NetMod$hoverActive) 
              && NetMod$hoverActive 
-             && !is.null(values$featureTables$Maintable$selected_rows)
+             && !is.null(selectedRows(values))
              && !is.null(NetMod$activelayout$graph)){
               
-              if(!is.null(values$featureTables$tables[[values$featureTables$active]]$df$fixed__id)){
+              if(!is.null(FeatureTable(values)$df$fixed__id)){
                   
                   
                   if(is.numeric(vertex_attr(NetMod$activelayout$graph,"fixed__id"))){
-                      sel <- which(vertex_attr(NetMod$activelayout$graph,"fixed__id") == values$featureTables$tables[[values$featureTables$active]]$df[row.names(values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],]), "fixed__id"])
+                      sel <- which(vertex_attr(NetMod$activelayout$graph,"fixed__id") == FeatureTable(values)$df[row.names(MainTable(values)$liveView[selectedRows(values)[1],]), "fixed__id"])
                       
                   }else{
                       
                       # note: \\b looks for word boundaries which can be whitespace or beginning/end of strings. Useful!
                       
-                      sel <- grep(paste0("\\b",values$featureTables$tables[[values$featureTables$active]]$df[row.names(values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],]), "fixed__id"],"\\b"), vertex_attr(NetMod$activelayout$graph,"fixed__id"))
+                      sel <- grep(paste0("\\b",FeatureTable(values)$df[row.names(MainTable(values)$liveView[selectedRows(values)[1],]), "fixed__id"],"\\b"), vertex_attr(NetMod$activelayout$graph,"fixed__id"))
                       
                   }
                   
@@ -287,10 +246,10 @@ MS2BrowserModule <- function(input,output, session,
                   vrts <- vertex_attr(NetMod$activelayout$graph,"rt")
                   
                   
-                  sel <- which(vmzs <= values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]+1e-6*values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]*values$GlobalOpts$PPMwindow
-                               & vmzs >= values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]-1e-6*values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]*values$GlobalOpts$PPMwindow
-                               & vrts <= values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"] + values$GlobalOpts$RTwindow
-                               & vrts >= values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"]- values$GlobalOpts$RTwindow                                 )
+                  sel <- which(vmzs <= MainTable(values)$liveView[selectedRows(values)[1],"mz"]+1e-6*MainTable(values)$liveView[selectedRows(values)[1],"mz"]*GlobalOpts(values)$PPMwindow
+                               & vmzs >= MainTable(values)$liveView[selectedRows(values)[1],"mz"]-1e-6*MainTable(values)$liveView[selectedRows(values)[1],"mz"]*GlobalOpts(values)$PPMwindow
+                               & vrts <= MainTable(values)$liveView[selectedRows(values)[1],"rt"] + GlobalOpts(values)$RTwindow
+                               & vrts >= MainTable(values)$liveView[selectedRows(values)[1],"rt"]- GlobalOpts(values)$RTwindow                                 )
                   
                   #  print("selected by mz+rt")
                   
@@ -309,7 +268,7 @@ MS2BrowserModule <- function(input,output, session,
     
   Sirius <- callModule(SiriusModule,"sirius",
                        values = reactiveValues(
-                         GlobalOpts = values$GlobalOpts))
+                         GlobalOpts = GlobalOpts(values)))
   
   splashsource <- reactive({
     res <- list()
@@ -322,12 +281,12 @@ MS2BrowserModule <- function(input,output, session,
         res$stab <- internalValues$spectab[selectScan()$props$selected_rows,]
       }
       
-      res$AllSpecLists <- lapply(list(res$stab), getAllScans, values$MSData$data, removeNoise = 0)
+      res$AllSpecLists <- lapply(list(res$stab), getAllScans, MSrawData(values), removeNoise = 0)
       
       names(res$AllSpecLists[[1]]) <- paste0("collision",
                                         getScanInfo(basename(res$stab$file),
                                                     res$stab$scan,
-                                                    data = values$MSData$MSnExp,
+                                                    data = MSData(values)$MSnExp,
                                                     type = "ms2")$collisionEnergy)
       
      # MergedSpecs <- lapply(AllSpecLists, quickMergeMS, ppm = 0, mzdiff = 0.005, removeNoise = 0)
@@ -348,20 +307,13 @@ MS2BrowserModule <- function(input,output, session,
   observeEvent(specEngine(),{
       #get ONE corresponding MS1 scan 
       
-      if(!is.null(specEngine()$spec) 
-         && values$GlobalOpts$SiriusUseMS1 
-         && !is.null(specEngine()$spec$sel) 
-         && length(specEngine()$spec$sel$File) > 0
-         &&!is.null(values$MSData$data)){
-          targets <- specEngine()$spec$sel
+      ms1targets <- if(!is.null(specEngine()) && !is.null(MSrawData(values))){
+          closestMS1scans(specEngine()$scantable, MSrawData(values))
+      }else{NULL}
+      
+      if(GlobalOpts(values)$SiriusUseMS1 && !is.null(ms1targets) && nrow(ms1targets) > 0){
           
-          
-          ms1targets <- list(File = targets$File)
-          
-          ms1targets$scan <- sapply(seq(length(targets$File)),function(n){ which.min(abs(values$MSData$data[[which(basename(names( values$MSData$data)) == targets$File[n])]]@scantime - targets$rt[n]))})
-          
-          
-          internalValues$ms1 <- getScan(values$MSData$data[[which(basename(names(values$MSData$data)) == ms1targets$File[1])[1]]],
+          internalValues$ms1 <- getScan(MSrawData(values)[[which(basename(names(MSrawData(values))) == ms1targets$file[1])[1]]],
                          ms1targets$scan[1],
                          mzrange = range(c(mean(splashsource()$stab$parentMz)-3,mean(splashsource()$stab$parentMz)+7)))
           
@@ -383,9 +335,9 @@ MS2BrowserModule <- function(input,output, session,
                
                
                if(!is.null(splashsource()$stab) 
-                  && !is.null(values$GlobalOpts$siriusFolder)){
+                  && !is.null(GlobalOpts(values)$siriusFolder)){
                  
-                 list(                       sirpath = list.files(values$GlobalOpts$siriusFolder,
+                 list(                       sirpath = list.files(GlobalOpts(values)$siriusFolder,
                                                                   pattern = if(Sys.info()['sysname'] == "Windows"){
                                                                     "^sirius\\.exe"}else{"^sirius$"},
                                                                   full.names = T,
@@ -393,56 +345,56 @@ MS2BrowserModule <- function(input,output, session,
                                              ms2 = splashsource()$AllSpecLists,
                                              ms1 = list(internalValues$ms1),
                                              parentmz = mean(splashsource()$stab$parentMz),
-                                             outfolder = file.path(values$GlobalOpts$siriusFolder,"Metaboseek"),
-                                             ion = values$GlobalOpts$SiriusSelIon,
+                                             outfolder = file.path(GlobalOpts(values)$siriusFolder,"Metaboseek"),
+                                             ion = GlobalOpts(values)$SiriusSelIon,
                                              comments = "",
                                              rt = mean(splashsource()$stab$rt),
-                                             charge= if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){-1}else{1},
-                                             fingerid = values$GlobalOpts$SiriusCheckFinger,
+                                             charge= if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){-1}else{1},
+                                             fingerid = GlobalOpts(values)$SiriusCheckFinger,
                                              scanindices = saveScanlist(splashsource()$stab),
                                              moreOpts = " ",
                                              config = list(IsotopeSettings.filter = TRUE,
-                                                           FormulaSearchDB = values$GlobalOpts$SiriusDBselected,
+                                                           FormulaSearchDB = GlobalOpts(values)$SiriusDBselected,
                                                            Timeout.secondsPerTree = 0, 
-                                                           FormulaSettings.enforced = values$GlobalOpts$SiriusElements, 
+                                                           FormulaSettings.enforced = GlobalOpts(values)$SiriusElements, 
                                                            Timeout.secondsPerInstance = 0, 
-                                                           AdductSettings.detectable = if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){"[[M-H]-,[M+Cl]-,[M+Br]-,[M-H2O-H]-]"}else{"[[M+K]+,[M+H3N+H]+,[M+Na]+,[M-H4O2+H]+,[M-H2O+H]+,[M+H]+]"} , 
+                                                           AdductSettings.detectable = if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){"[[M-H]-,[M+Cl]-,[M+Br]-,[M-H2O-H]-]"}else{"[[M+K]+,[M+H3N+H]+,[M+Na]+,[M-H4O2+H]+,[M-H2O+H]+,[M+H]+]"} , 
                                                            UseHeuristic.mzToUseHeuristicOnly = 650, 
-                                                           AlgorithmProfile = values$GlobalOpts$SiriusSelInstrument, #qtof 
+                                                           AlgorithmProfile = GlobalOpts(values)$SiriusSelInstrument, #qtof 
                                                            IsotopeMs2Settings = "IGNORE", 
                                                            MS2MassDeviation.allowedMassDeviation = '5.0ppm', 
                                                            NumberOfCandidatesPerIon = 10, 
                                                            UseHeuristic.mzToUseHeuristic = 300, 
                                                            FormulaSettings.detectable = ",", 
                                                            NumberOfCandidates = 20, 
-                                                           StructureSearchDB = values$GlobalOpts$SiriusDBselected,
-                                                           AdductSettings.fallback = if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){ "[[M-H]-,[M+Cl]-,[M+Br]-]"}else{"[[M+K]+,[M+Na]+,[M+H]+]"}, 
+                                                           StructureSearchDB = GlobalOpts(values)$SiriusDBselected,
+                                                           AdductSettings.fallback = if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){ "[[M-H]-,[M+Cl]-,[M+Br]-]"}else{"[[M+K]+,[M+Na]+,[M+H]+]"}, 
                                                            RecomputeResults = TRUE),
                                              force = T)
 
                  
-                 # list(#outfolder =  file.path(values$GlobalOpts$siriusFolder,"Metaboseek"),
+                 # list(#outfolder =  file.path(GlobalOpts(values)$siriusFolder,"Metaboseek"),
                  #      # ms2 = splashsource()$AllSpecLists,
                  #      # ms1 = list(internalValues$ms1),
-                 #      #instrument = values$GlobalOpts$SiriusSelInstrument,
+                 #      #instrument = GlobalOpts(values)$SiriusSelInstrument,
                  #      #parentmz = mean(splashsource()$stab$parentMz),
                  #      # rt = mean(splashsource()$stab$rt),
                  #      # comments = "",
-                 #      # ion = values$GlobalOpts$SiriusSelIon,
-                 #      charge= if(length(grep("-$",values$GlobalOpts$SiriusSelIon))){-1}else{1},
-                 #      fingerid = values$GlobalOpts$SiriusCheckFinger,
+                 #      # ion = GlobalOpts(values)$SiriusSelIon,
+                 #      charge= if(length(grep("-$",GlobalOpts(values)$SiriusSelIon))){-1}else{1},
+                 #      fingerid = GlobalOpts(values)$SiriusCheckFinger,
                  #      scanindices = saveScanlist(splashsource()$stab),
                  #      
-                 #      # sirpath = list.files(values$GlobalOpts$siriusFolder,
+                 #      # sirpath = list.files(GlobalOpts(values)$siriusFolder,
                  #      #                      pattern = if(Sys.info()['sysname'] == "Windows"){
                  #      #                        "^sirius\\.exe"}else{"^sirius$"},
                  #      #                      full.names = T,
                  #      #                      recursive = T)[1],
                  #      
                  #      moreOpts = paste0("-c 50 ",
-                 #                        if(!is.null(values$GlobalOpts$SiriusCheckFinger) 
-                 #                            && values$GlobalOpts$SiriusCheckFinger){paste0("--fingerid-db ", values$GlobalOpts$SiriusDBselected," -e ")}else{"-e "},
-                 #                        values$GlobalOpts$SiriusElements))
+                 #                        if(!is.null(GlobalOpts(values)$SiriusCheckFinger) 
+                 #                            && GlobalOpts(values)$SiriusCheckFinger){paste0("--fingerid-db ", GlobalOpts(values)$SiriusDBselected," -e ")}else{"-e "},
+                 #                        GlobalOpts(values)$SiriusElements))
                }else{
                  
                  NULL
@@ -452,7 +404,7 @@ MS2BrowserModule <- function(input,output, session,
   
   callModule(ShowSiriusModule, "showSirius",
              values = reactiveValues(SiriusModule = Sirius,
-                                     GlobalOpts = values$GlobalOpts),
+                                     GlobalOpts = GlobalOpts(values)),
              reactives = reactive({
                list(splash = splashsource()$splashtag,
                     ms1splash = internalValues$ms1splash,
@@ -531,4 +483,32 @@ MS2BrowserModuleUI <-  function(id){
       )
     )
   )
+}
+
+
+#' siriusLabels
+#' 
+#' Generate peak labels with molecular formulas from a SIRIUS fragmentation tree
+#' 
+#' @param tree SIRIUS fragmentation tree (as list, parsed from json file)
+#' @param minint minimum relative intensity (0 to 1) of a fragment to be labeled
+#' 
+#' @return a data.frame to be used as \code{labels} in \code{\link{SpecModule2}()}, or NULL
+#' @noRd
+siriusLabels <- function(tree, minint = 0.02){
+    
+    if(!length(tree$fragments)){return(NULL)}
+    
+    int <- sapply(tree$fragments,function(x){x$relativeIntensity})
+    mz <- sapply(tree$fragments,function(x){x$mz})
+    mf <- sapply(tree$fragments,function(x){x$molecularFormula})
+    
+    sel <- int >= minint
+    
+    if(!any(sel)){return(NULL)}
+    
+    data.frame(x = mz[sel],
+               y = int[sel]*100,
+               label = paste0(format(round(mz[sel],5), nsmall = 5, scientific = F), " (", mf[sel], ")"),
+               stringsAsFactors = F)
 }

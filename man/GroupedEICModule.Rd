@@ -10,27 +10,17 @@ GroupedEICModule(
   output,
   session,
   values = reactiveValues(MSData = NULL, featureTables = NULL, GlobalOpts = NULL,
-    projectData = NULL),
-  keys = reactive({     "NO" })
+    projectData = NULL)
 )
 
 GroupedEICModuleUI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{output}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{session}{arguments necessary for use with 
+\item{input, output, session}{arguments necessary for use with 
 \code{\link[shiny]{callModule}()}}
 
 \item{values}{a \code{\link[shiny]{reactiveValues}} object that in effect 
 gives read and write access to external objects}
-
-\item{keys}{\code{reactive({})} that reports the current key press. 
-This argument is deprecated and will be removed from all modules.}
 
 \item{id}{id to be used to define a namespace via  \code{\link[shiny]{NS}()} 
 (must match \code{id} in \code{\link[shiny]{callModule}} 
@@ -44,11 +34,11 @@ Shiny Module to plot grouped EICs, using \code{\link{EICgeneral}()}
 }
 \section{Functions}{
 \itemize{
-\item \code{GroupedEICModule}: server logic
+\item \code{GroupedEICModule()}: server logic
 
-\item \code{GroupedEICModuleUI}: UI elements
+\item \code{GroupedEICModuleUI()}: UI elements
+
 }}
-
 \seealso{
 \code{\link{values}} for a description of the \code{values} object
 }

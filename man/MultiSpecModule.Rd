@@ -9,54 +9,57 @@ MultiSpecmodule(
   input,
   output,
   session,
-  tag,
-  set = list(spec = list(xrange = NULL, yrange = NULL, maxxrange = NULL, maxyrange =
-    NULL, sel = NULL, mz = NULL, data = NULL, MS2 = T), layout = list(lw = 1, cex = 1,
-    controls = F, ppm = 5, active = T, height = 350), msdata = NULL),
-  keys,
-  static = list(title = "MS spectra")
+  values = reactiveValues(MSData = NULL, GlobalOpts = NULL),
+  reactives = reactive({
+     NULL
+ }),
+  layout = reactive({
+     list()
+ }),
+  static = list(title = "MS spectra", slots = 5)
 )
 
 MultiSpecmoduleUI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with 
+\item{input, output, session}{arguments necessary for use with 
 \code{\link[shiny]{callModule}()}}
 
-\item{output}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
+\item{values}{a \code{\link[shiny]{reactiveValues}} object that in effect 
+gives read and write access to external objects}
 
-\item{session}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
+\item{reactives}{\code{reactive({})} list specifying the current spectrum, see 
+\code{reactives} in \code{\link{SpecModule2}()}}
 
-\item{tag}{id to be used in ns()}
+\item{layout}{\code{reactive({})} list with layout options for all spectra, see 
+\code{layout} in \code{\link{SpecModule2}()}. If \code{highlights} are provided,
+ these will be shown instead of peaks shared between spectra.}
 
-\item{set}{Import data from the shiny session}
-
-\item{keys}{\code{reactive({})} that reports the current key press. 
-This argument is deprecated and will be removed from all modules.}
-
-\item{static}{a list of arguments that are not in a reactive context 
-and hence do not change while the app is running.}
+\item{static}{list with \code{title}, and optionally the maximum number of 
+spectra (\code{slots}, 5 by default)}
 
 \item{id}{id to be used to define a namespace via  \code{\link[shiny]{NS}()} 
 (must match \code{id} in \code{\link[shiny]{callModule}} 
 for the server Module)}
 }
 \value{
-If the server module for this Module returns something,
- it is described in \code{Details}.
+a \code{reactivevalues} object. \code{marker} is the most recently selected peak 
+in any of the spectra, \code{active}, \code{keep} and \code{compare} are 
+logical vectors with the state of each spectrum.
 }
 \description{
-Multiple interactive mass spectrum views. Deprecated
+Multiple interactive mass spectrum views, each shown by a \code{\link{SpecModule2}()}. 
+New spectra replace the first one that is not marked "Keep". 
+All spectra marked "Compare" share the same m/z range, and peaks
+ they have in common will be highlighted.
 }
 \section{Functions}{
 \itemize{
-\item \code{MultiSpecmodule}: Server logic
+\item \code{MultiSpecmodule()}: Server logic
 
-\item \code{MultiSpecmoduleUI}: UI elements
+\item \code{MultiSpecmoduleUI()}: UI elements
+
 }}
-
 \seealso{
 \code{\link{values}} for a description of the \code{values} object
 }

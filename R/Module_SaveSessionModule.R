@@ -37,7 +37,7 @@ SaveSessionModule <- function(input,output, session, values,
                                           div(title = "include MS data in session file (much larger file, but session loads faster)",
                                               checkboxInput(ns("saveMSData"), "include MS data", value = FALSE))
                                )),
-                               fluidRow(htmlOutput("fileWarning")),
+                               fluidRow(htmlOutput(ns("fileWarning"))),
                                fluidRow(
                                    column(6, div( title = "Save directly to current projectFolder (only works if you are working in a project folder)",
                                                   actionButton(ns("saveLocally"),
@@ -52,9 +52,9 @@ SaveSessionModule <- function(input,output, session, values,
   
   
   output$fileWarning <- renderUI({
-    if(!is.null(values$projectData$projectFolder) && !is.null(input$tabname)){
+    if(!is.null(projectFolder(values)) && !is.null(input$tabname)){
       if(
-        file.exists(file.path(values$projectData$projectFolder,
+        file.exists(file.path(projectFolder(values),
                               file.path(dirname(reactives()$filename),
                                         paste0(input$tabname,".msks"))))
       ){
@@ -72,27 +72,27 @@ SaveSessionModule <- function(input,output, session, values,
       tryCatch({
           withProgress(message = 'Please wait!', detail = "Saving Metaboseek session", value = 0.5, {
       
-      if(!is.null(values$featureTables)){
+      if(!is.null(featureTables(values))){
           updateFT(values)
       }
     
-    if(!is.null(values$projectData$projectFolder)){
+    if(!is.null(projectFolder(values))){
       
-      if(!dir.exists(dirname(file.path(values$projectData$projectFolder,
+      if(!dir.exists(dirname(file.path(projectFolder(values),
                                        file.path(dirname(reactives()$filename),
                                                  input$tabname))))){
-        dir.create(dirname(file.path(values$projectData$projectFolder,
+        dir.create(dirname(file.path(projectFolder(values),
                                      file.path(dirname(reactives()$filename),
                                                input$tabname))), recursive = T)
       }
         
-    saveMseekSession(values, path = file.path(values$projectData$projectFolder,
+    saveMseekSession(values, path = file.path(projectFolder(values),
                                                   file.path(dirname(reactives()$filename),
                                                             paste0(input$tabname,".msks"))),
                          MSData = input$saveMSData)
             
       
-      showNotification(paste("Table saved as: ", file.path(values$projectData$projectFolder, 
+      showNotification(paste("Table saved as: ", file.path(projectFolder(values), 
                                                            file.path(dirname(reactives()$filename),
                                                                      if(!is.null(input$selFormat) && input$selFormat == "instrumentList"){paste0(input$tabname,".txt")}
                                                                      else{input$tabname})), duration = 10))

@@ -10,27 +10,26 @@ FeatureReportModule(
   output,
   session,
   values,
-  MS2feed = NULL,
-  tree = reactive({ }),
+  MS2feed = reactive({
+     NULL
+ }),
+  tree = reactive({
+ }),
   fragments = NULL
 )
 
 FeatureReportModuleUI(id)
 }
 \arguments{
-\item{input}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{output}{arguments necessary for use with 
-\code{\link[shiny]{callModule}()}}
-
-\item{session}{arguments necessary for use with 
+\item{input, output, session}{arguments necessary for use with 
 \code{\link[shiny]{callModule}()}}
 
 \item{values}{a \code{\link[shiny]{reactiveValues}} object that in effect 
 gives read and write access to external objects}
 
-\item{MS2feed}{temporary solution to feed current MS2 scan in from MS2BrowserModule}
+\item{MS2feed}{\code{reactive({})} list with the current MS2 scans, in the format required for 
+\code{reactives} in \code{\link{SpecModule2}()}, and with an additional \code{rt} column in 
+\code{scantable} (retention time in seconds)}
 
 \item{tree}{feed SIRIUS fragmentation tree in from MS2BrowserModule}
 
@@ -49,11 +48,11 @@ to plot them together with SIRIUS results in a pdf
 }
 \section{Functions}{
 \itemize{
-\item \code{FeatureReportModule}: server logic
+\item \code{FeatureReportModule()}: server logic
 
-\item \code{FeatureReportModuleUI}: UI elements
+\item \code{FeatureReportModuleUI()}: UI elements
+
 }}
-
 \seealso{
 \code{\link{values}} for a description of the \code{values} object
 }

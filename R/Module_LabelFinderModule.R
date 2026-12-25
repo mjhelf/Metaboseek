@@ -17,8 +17,8 @@ LabelFinderModule <- function(input,output, session, values){
   output$unlabSamples <- renderUI({
     
     selectizeInput(ns("ref_intensityCols"), "Unlabeled samples:", 
-                   selected = basename(names(values$MSData$data))[sapply(names(values$MSData$data), function(x){any(grepl(basename(x),FeatureTable(values)$intensities))})],
-                   choices = basename(names(values$MSData$data)),
+                   selected = basename(names(MSrawData(values)))[sapply(names(MSrawData(values)), function(x){any(grepl(basename(x),FeatureTable(values)$intensities))})],
+                   choices = basename(names(MSrawData(values))),
                    multiple = T,
                    options = list(maxOptions = 10000))
     
@@ -27,8 +27,8 @@ LabelFinderModule <- function(input,output, session, values){
   output$labSamples <- renderUI({
       
       selectizeInput(ns("comp_intensityCols"), "Labeled samples:", 
-                     selected = basename(names(values$MSData$data))[sapply(names(values$MSData$data), function(x){any(grepl(basename(x),FeatureTable(values, tableID = input$labtable)$intensities))})],
-                     choices = basename(names(values$MSData$data)),
+                     selected = basename(names(MSrawData(values)))[sapply(names(MSrawData(values)), function(x){any(grepl(basename(x),FeatureTable(values, tableID = input$labtable)$intensities))})],
+                     choices = basename(names(MSrawData(values))),
                      multiple = T,
                      options = list(maxOptions = 10000))
       
@@ -53,8 +53,8 @@ LabelFinderModule <- function(input,output, session, values){
                            fluidRow(
                                column(6,
                                       selectizeInput(ns("labtable"), "Labeled sample Feature Table:", 
-                                                                    selected = values$featureTables$active, 
-                                                                    choices = values$featureTables$index,
+                                                                    selected = activeFT(values), 
+                                                                    choices = FTindex(values),
                                                                     multiple = FALSE,
                                                      options = list(maxOptions = 10000))
                                ),
@@ -116,15 +116,15 @@ LabelFinderModule <- function(input,output, session, values){
         
           updateFT(values)
           
-        tabid <- paste0("table",length(values$featureTables$index))
+        tabid <- paste0("table",length(FTindex(values)))
         names(tabid) <- input$tabid
         
            
        
           #simpler:
-          values$featureTables$tables[[tabid]] <- LabelFinder(FeatureTable(values),
+          FTlist(values)[[tabid]] <- LabelFinder(FeatureTable(values),
                                                               object2 = FeatureTable(values, tableID = input$labtable),
-                                                              MSData = values$MSData$data,
+                                                              MSData = MSrawData(values),
                                                               newName = names(tabid),
                                                               ref_intensityCols = paste0(input$ref_intensityCols, "__XIC"),
                                                               comp_intensityCols = paste0(input$comp_intensityCols, "__XIC"),
@@ -138,10 +138,10 @@ LabelFinderModule <- function(input,output, session, values){
                                                               rtw_extract = input$rtw_extract
                                                               )
 
-          values$featureTables$index <- c( values$featureTables$index, tabid)
-          values$featureTables$tableSwitch <- T
-          values$featureTables$active <- unname(tabid)
-          values$featureTables$row_filters <- TRUE
+          FTindex(values) <- c( FTindex(values), tabid)
+          featureTables(values)$tableSwitch <- T
+          activeFT(values) <- unname(tabid)
+          rowFilters(values) <- TRUE
           
           
           removeModal()

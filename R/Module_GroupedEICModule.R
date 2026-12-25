@@ -13,8 +13,7 @@ GroupedEICModule <- function(input,output, session,
                                    values = reactiveValues(MSData = NULL,
                                                            featureTables = NULL,
                                                            GlobalOpts = NULL,
-                                                           projectData = NULL),
-                             keys = reactive({"NO"})
+                                                           projectData = NULL)
 ){
   
   ns <- NS(session$ns(NULL))
@@ -24,7 +23,7 @@ GroupedEICModule <- function(input,output, session,
   
   
   output$pdfButton <- downloadHandler(filename= function(){
-    titleout <- filenamemaker(values$projectData$projectName,values$featureTables)
+    titleout <- filenamemaker(projectData(values)$projectName,featureTables(values))
     
     return(paste0(titleout,".pdf"))}, 
     content = function(file){
@@ -33,16 +32,16 @@ GroupedEICModule <- function(input,output, session,
         
      subtitles <- NULL
 
-     if(length(internalValues$subtitleColumns) > 0  && internalValues$subtitleColumns != ""){
+     if(length(internalValues$subtitleColumns) > 0  && internalValues$subtitleColumns[1] != ""){
 
        subtitles <- paste0(internalValues$subtitleColumns[1], ": ",
-                           values$featureTables$tables[[values$featureTables$active]]$df[na.omit(values$featureTables$Maintable$order[1:1000]),internalValues$subtitleColumns[1]])
+                           FeatureTable(values)$df[na.omit(MainTable(values)$order[1:1000]),internalValues$subtitleColumns[1]])
 
        if(length(internalValues$subtitleColumns) > 1){
          for( i in 2:length(internalValues$subtitleColumns)){
 
            subtitles <- paste0(subtitles, " ", internalValues$subtitleColumns[i], ": ",
-                               values$featureTables$tables[[values$featureTables$active]]$df[na.omit(values$featureTables$Maintable$order[1:1000]),internalValues$subtitleColumns[i]])
+                               FeatureTable(values)$df[na.omit(MainTable(values)$order[1:1000]),internalValues$subtitleColumns[i]])
 
          }
        }
@@ -50,46 +49,46 @@ GroupedEICModule <- function(input,output, session,
 
      }
      
-     if(!is.null(values$GlobalOpts$colorBy) 
-        && values$GlobalOpts$colorBy %in% c("grouping", "grouping2")
-        &&!is.null(values$GlobalOpts$groupBy)
-        && values$GlobalOpts$groupBy %in% c("grouping", "grouping2")){
+     if(!is.null(GlobalOpts(values)$colorBy) 
+        && GlobalOpts(values)$colorBy %in% c("grouping", "grouping2")
+        &&!is.null(GlobalOpts(values)$groupBy)
+        && GlobalOpts(values)$groupBy %in% c("grouping", "grouping2")){
        
-       cr <-  makeColorscheme(maingroup = values$MSData$layouts[[values$MSData$active]][[values$GlobalOpts$groupBy]],
-                              colorgroup =values$MSData$layouts[[values$MSData$active]][[values$GlobalOpts$colorBy]],
-                              colrange = values$GlobalOpts$colorscheme,
-                              transparency = values$GlobalOpts$plotTransparency)
+       cr <-  makeColorscheme(maingroup = MSLayout(values)[[GlobalOpts(values)$groupBy]],
+                              colorgroup =MSLayout(values)[[GlobalOpts(values)$colorBy]],
+                              colrange = GlobalOpts(values)$colorscheme,
+                              transparency = GlobalOpts(values)$plotTransparency)
        
      }else{
-       cr <- values$GlobalOpts$colorscheme
+       cr <- GlobalOpts(values)$colorscheme
      }
      
-     grp <- if(!is.null(values$GlobalOpts$groupBy)
-               && values$GlobalOpts$groupBy %in% c("grouping", "grouping2")){values$GlobalOpts$groupBy}else{"grouping"}
+     grp <- if(!is.null(GlobalOpts(values)$groupBy)
+               && GlobalOpts(values)$groupBy %in% c("grouping", "grouping2")){GlobalOpts(values)$groupBy}else{"grouping"}
       
-      EICgeneral(rtmid = values$featureTables$tables[[values$featureTables$active]]$df[na.omit(values$featureTables$Maintable$order[1:1000]),"rt"],
-                 mzmid = values$featureTables$tables[[values$featureTables$active]]$df[na.omit(values$featureTables$Maintable$order[1:1000]),"mz"],
-                 glist = values$MSData$layouts[[values$MSData$active]][[grp]],
-                 cols = min(values$GlobalOpts$plotCols,length(values$MSData$layouts[[values$MSData$active]][[grp]])),
+      EICgeneral(rtmid = FeatureTable(values)$df[na.omit(MainTable(values)$order[1:1000]),"rt"],
+                 mzmid = FeatureTable(values)$df[na.omit(MainTable(values)$order[1:1000]),"mz"],
+                 glist = MSLayout(values)[[grp]],
+                 cols = min(GlobalOpts(values)$plotCols,length(MSLayout(values)[[grp]])),
                  colrange = cr,
-                 transparency = values$GlobalOpts$plotTransparency,
-                 RTall = values$GlobalOpts$RTtoggle,
-                 rtw = values$GlobalOpts$RTwindow,
-                 ppm = values$GlobalOpts$PPMwindow,
-                 rdata = values$MSData$data[basename(names(values$MSData$data)) %in% basename(values$MSData$layouts[[values$MSData$active]]$filelist)  ],
+                 transparency = GlobalOpts(values)$plotTransparency,
+                 RTall = GlobalOpts(values)$RTtoggle,
+                 rtw = GlobalOpts(values)$RTwindow,
+                 ppm = GlobalOpts(values)$PPMwindow,
+                 rdata = MSrawData(values)[basename(names(MSrawData(values))) %in% basename(MSLayout(values)$filelist)  ],
                  pdfFile = file,
                  leadingTIC = T,
-                 TICall = values$GlobalOpts$TICtoggle,
-                 lw = values$GlobalOpts$plotLw,
-                 adducts = if(is.null(values$MSData$massShifts$shifts)){0}else{values$MSData$massShifts$shifts},
-                 cx = values$GlobalOpts$plotCx,
-                 midline = values$GlobalOpts$MLtoggle,
-                 yzoom = values$GlobalOpts$plotYzoom,
-                 RTcorrect = if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{values$MSData$RTcorr},
+                 TICall = GlobalOpts(values)$TICtoggle,
+                 lw = GlobalOpts(values)$plotLw,
+                 adducts = if(is.null(MSData(values)$massShifts$shifts)){0}else{MSData(values)$massShifts$shifts},
+                 cx = GlobalOpts(values)$plotCx,
+                 midline = GlobalOpts(values)$MLtoggle,
+                 yzoom = GlobalOpts(values)$plotYzoom,
+                 RTcorrect = if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{MSData(values)$RTcorr},
                  globalYmax = internalValues$reltoCheck,
                  subtitles = subtitles,
-                 relPlot = values$GlobalOpts$relPlotToggle,
-                 raise = values$GlobalOpts$raiseToggle
+                 relPlot = GlobalOpts(values)$relPlotToggle,
+                 raise = GlobalOpts(values)$raiseToggle
       )
     },
     
@@ -99,38 +98,38 @@ GroupedEICModule <- function(input,output, session,
   
   
   output$mainPlotEICsPre <- renderPlot({
-    if(!is.null(values$MSData$data) && !is.null(values$MSData$layouts[[values$MSData$active]]$grouping)){
+    if(!is.null(MSrawData(values)) && !is.null(MSLayout(values)$grouping)){
       
-      rtmid <- if(is.null(values$featureTables$Maintable$selected_rows)){NULL}else{values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"rt"]}
-      mzmid <- if(is.null(values$featureTables$Maintable$selected_rows)){NULL}else{values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]}
-      RTall <- values$GlobalOpts$RTtoggle
-      adducts <- if(is.null(values$MSData$massShifts$shifts)){0}else{values$MSData$massShifts$shifts}
-      RTcorrect <- if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{values$MSData$RTcorr}
+      rtmid <- if(is.null(selectedRows(values))){NULL}else{MainTable(values)$liveView[selectedRows(values)[1],"rt"]}
+      mzmid <- if(is.null(selectedRows(values))){NULL}else{MainTable(values)$liveView[selectedRows(values)[1],"mz"]}
+      RTall <- GlobalOpts(values)$RTtoggle
+      adducts <- if(is.null(MSData(values)$massShifts$shifts)){0}else{MSData(values)$massShifts$shifts}
+      RTcorrect <- if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{MSData(values)$RTcorr}
       
-      # mzx <- data.frame(mzmin = mzmid - mzmid*values$GlobalOpts$PPMwindow*1e-6,
-      #                  mzmax = mzmid + mzmid*values$GlobalOpts$PPMwindow*1e-6)
+      # mzx <- data.frame(mzmin = mzmid - mzmid*GlobalOpts(values)$PPMwindow*1e-6,
+      #                  mzmax = mzmid + mzmid*GlobalOpts(values)$PPMwindow*1e-6)
       
       if(any(RTall, is.null(rtmid))){ # any can handle NULL, seems more flexible than ||
         rtmid <- NULL
         rtx <- NULL
       }else{
-        rtx <- data.frame(rtmin = rtmid - values$GlobalOpts$RTwindow,
-                          rtmax = rtmid + values$GlobalOpts$RTwindow)
+        rtx <- data.frame(rtmin = rtmid - GlobalOpts(values)$RTwindow,
+                          rtmax = rtmid + GlobalOpts(values)$RTwindow)
       }
       
       #generate mz boundary df
-      if(any(values$GlobalOpts$TICtoggle, is.null(mzmid)) ){
+      if(any(GlobalOpts(values)$TICtoggle, is.null(mzmid)) ){
         mzmid <- if(!is.null(rtmid)){rep(100,length(rtmid))}else{100}
         mzx <- data.frame(mzmin = mzmid-1,
                           mzmax = mzmid+1)
         
       }else{
-        mzx <- data.frame(mzmin = mzmid - mzmid*values$GlobalOpts$PPMwindow*1e-6,
-                          mzmax = mzmid + mzmid*values$GlobalOpts$PPMwindow*1e-6)
+        mzx <- data.frame(mzmin = mzmid - mzmid*GlobalOpts(values)$PPMwindow*1e-6,
+                          mzmax = mzmid + mzmid*GlobalOpts(values)$PPMwindow*1e-6)
       }
       
       
-      EICcache[[values$MSData$active]] <- multiEICplus(rawdata= values$MSData$data[basename(names(values$MSData$data)) %in% basename(values$MSData$layouts[[values$MSData$active]]$filelist)  ],
+      EICcache[[activeMSLayout(values)]] <- multiEICplus(rawdata= MSrawData(values)[basename(names(MSrawData(values))) %in% basename(MSLayout(values)$filelist)  ],
                                                                mz = mzx,
                                                                rt = if(is.null(RTcorrect)){rtx}else{NULL},
                                                                rnames = row.names(mzmid), #major item names
@@ -143,16 +142,16 @@ GroupedEICModule <- function(input,output, session,
       
       subtitles <- NULL
       
-      if(length(internalValues$subtitleColumns) > 0  && internalValues$subtitleColumns != ""){
+      if(length(internalValues$subtitleColumns) > 0  && internalValues$subtitleColumns[1] != ""){
         
         subtitles <- paste0(internalValues$subtitleColumns[1], ": ",
-                       values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],internalValues$subtitleColumns[1]])
+                       MainTable(values)$liveView[selectedRows(values)[1],internalValues$subtitleColumns[1]])
         
         if(length(internalValues$subtitleColumns) > 1){
         for( i in 2:length(internalValues$subtitleColumns)){
           
           subtitles <- paste0(subtitles, " ", internalValues$subtitleColumns[i], ": ",
-                              values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],internalValues$subtitleColumns[i]])
+                              MainTable(values)$liveView[selectedRows(values)[1],internalValues$subtitleColumns[i]])
           
         }
         }
@@ -160,47 +159,47 @@ GroupedEICModule <- function(input,output, session,
 
       }
       
-      if(!is.null(values$GlobalOpts$colorBy) 
-         && values$GlobalOpts$colorBy %in% c("grouping", "grouping2")
-         &&!is.null(values$GlobalOpts$groupBy)
-         && values$GlobalOpts$groupBy %in% c("grouping", "grouping2")){
+      if(!is.null(GlobalOpts(values)$colorBy) 
+         && GlobalOpts(values)$colorBy %in% c("grouping", "grouping2")
+         &&!is.null(GlobalOpts(values)$groupBy)
+         && GlobalOpts(values)$groupBy %in% c("grouping", "grouping2")){
         
-      cr <-  makeColorscheme(maingroup = values$MSData$layouts[[values$MSData$active]][[values$GlobalOpts$groupBy]],
-                                    colorgroup =values$MSData$layouts[[values$MSData$active]][[values$GlobalOpts$colorBy]],
-                                    colrange = values$GlobalOpts$colorscheme,
-                                    transparency = values$GlobalOpts$plotTransparency)
+      cr <-  makeColorscheme(maingroup = MSLayout(values)[[GlobalOpts(values)$groupBy]],
+                                    colorgroup =MSLayout(values)[[GlobalOpts(values)$colorBy]],
+                                    colrange = GlobalOpts(values)$colorscheme,
+                                    transparency = GlobalOpts(values)$plotTransparency)
         
       }else{
-        cr <- values$GlobalOpts$colorscheme
+        cr <- GlobalOpts(values)$colorscheme
       }
 
-      grp <- if(!is.null(values$GlobalOpts$groupBy)
-                && values$GlobalOpts$groupBy %in% c("grouping", "grouping2")){values$GlobalOpts$groupBy}else{"grouping"}
+      grp <- if(!is.null(GlobalOpts(values)$groupBy)
+                && GlobalOpts(values)$groupBy %in% c("grouping", "grouping2")){GlobalOpts(values)$groupBy}else{"grouping"}
       
       EICgeneral(rtmid,
                  mzmid,
-                 glist = values$MSData$layouts[[values$MSData$active]][[grp]],
-                 cols = min(values$GlobalOpts$plotCols,length(values$MSData$layouts[[values$MSData$active]][[grp]])),
+                 glist = MSLayout(values)[[grp]],
+                 cols = min(GlobalOpts(values)$plotCols,length(MSLayout(values)[[grp]])),
                  colrange = cr,
-                 transparency = values$GlobalOpts$plotTransparency,
-                 RTall = values$GlobalOpts$RTtoggle,
-                 TICall = values$GlobalOpts$TICtoggle || is.null(values$featureTables$Maintable$selected_rows),
-                 rtw = values$GlobalOpts$RTwindow,
-                 ppm = values$GlobalOpts$PPMwindow,
-                 rdata = values$MSData$data[basename(names(values$MSData$data)) %in% basename(values$MSData$layouts[[values$MSData$active]]$filelist)  ],
+                 transparency = GlobalOpts(values)$plotTransparency,
+                 RTall = GlobalOpts(values)$RTtoggle,
+                 TICall = GlobalOpts(values)$TICtoggle || is.null(selectedRows(values)),
+                 rtw = GlobalOpts(values)$RTwindow,
+                 ppm = GlobalOpts(values)$PPMwindow,
+                 rdata = MSrawData(values)[basename(names(MSrawData(values))) %in% basename(MSLayout(values)$filelist)  ],
                  pdfFile = NULL,
                  leadingTIC = F,
-                 lw = values$GlobalOpts$plotLw,
-                 adducts = if(is.null(values$MSData$massShifts$shifts)){0}else{values$MSData$massShifts$shifts},
-                 cx = values$GlobalOpts$plotCx,
-                 midline = values$GlobalOpts$MLtoggle,
-                 yzoom = values$GlobalOpts$plotYzoom,
-                 RTcorrect = if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{values$MSData$RTcorr},
-                 importEIC = EICcache[[values$MSData$active]],
+                 lw = GlobalOpts(values)$plotLw,
+                 adducts = if(is.null(MSData(values)$massShifts$shifts)){0}else{MSData(values)$massShifts$shifts},
+                 cx = GlobalOpts(values)$plotCx,
+                 midline = GlobalOpts(values)$MLtoggle,
+                 yzoom = GlobalOpts(values)$plotYzoom,
+                 RTcorrect = if(is.null(input$RtCorrActive) || !input$RtCorrActive){NULL}else{MSData(values)$RTcorr},
+                 importEIC = EICcache[[activeMSLayout(values)]],
                  globalYmax = internalValues$reltoCheck,
                  subtitles,
-                 relPlot = values$GlobalOpts$relPlotToggle,
-                 raise = values$GlobalOpts$raiseToggle
+                 relPlot = GlobalOpts(values)$relPlotToggle,
+                 raise = GlobalOpts(values)$raiseToggle
       )
       
     }
@@ -209,17 +208,17 @@ GroupedEICModule <- function(input,output, session,
   
  
   
-  mainPlotHeight <- reactive({if(!is.null(values$MSData$active) && values$MSData$active != ""){
+  mainPlotHeight <- reactive({if(!is.null(activeMSLayout(values)) && activeMSLayout(values) != ""){
     sizeFactor <- if(!is.null(input$miniPlots) && input$miniPlots){0.4}else{1}
 
-    paste0(sizeFactor*(ceiling(length(values$MSData$layouts[[values$MSData$active]]$grouping)/min(values$GlobalOpts$plotCols,
-                                                                                                  length(values$MSData$layouts[[values$MSData$active]]$grouping)))*400+100),"px")
+    paste0(sizeFactor*(ceiling(length(MSLayout(values)$grouping)/min(GlobalOpts(values)$plotCols,
+                                                                                                  length(MSLayout(values)$grouping)))*400+100),"px")
   }
     else{"auto"}
   })
   
   output$mainPlotEICs <- renderUI({
-    if(!is.null(values$MSData$data)){
+    if(!is.null(MSrawData(values))){
       plotOutput(ns("mainPlotEICsPre"),
                  height = mainPlotHeight()#,
                  #click = "spec2_click",
@@ -235,7 +234,7 @@ GroupedEICModule <- function(input,output, session,
   
   
    output$adductPlot <- renderUI({
-    if(length(values$MSData$massShifts$shifts) > 0 && (length(values$MSData$massShifts$shifts) > 1 || values$MSData$massShifts$shifts != 0)){
+    if(length(MSData(values)$massShifts$shifts) > 0 && (length(MSData(values)$massShifts$shifts) > 1 || MSData(values)$massShifts$shifts != 0)){
       plotOutput(ns("adductLegend"), height = "30px")
     }
   })
@@ -243,14 +242,14 @@ GroupedEICModule <- function(input,output, session,
  
   
   output$adductLegend <- renderPlot({
-    if(length(values$MSData$massShifts$shifts) > 0 && (length(values$MSData$massShifts$shifts) > 1 || values$MSData$massShifts$shifts != 0)){
+    if(length(MSData(values)$massShifts$shifts) > 0 && (length(MSData(values)$massShifts$shifts) > 1 || MSData(values)$massShifts$shifts != 0)){
       
       legendplot("center",
-                 legend = values$MSData$massShifts$labs,
-                 lty = 1:length(values$MSData$massShifts$labs),
-                 lwd = values$GlobalOpts$plotLw*1.2,
+                 legend = MSData(values)$massShifts$labs,
+                 lty = 1:length(MSData(values)$massShifts$labs),
+                 lwd = GlobalOpts(values)$plotLw*1.2,
                  col = "black", bty = "n", 
-                 cex = values$GlobalOpts$plotCx, horiz = T)
+                 cex = GlobalOpts(values)$plotCx, horiz = T)
     }
     
   }, height = 30)
@@ -258,65 +257,54 @@ GroupedEICModule <- function(input,output, session,
   
   
   observe({
-    toggleState(id = "pdfButton", condition = !is.null(values$MSData$active))
+    toggleState(id = "pdfButton", condition = !is.null(activeMSLayout(values)))
   })
   
   
   
-  observe({if(!is.null(values$MSData$active) && !is.null(EICcache[[values$MSData$active]])) {
+  observe({if(!is.null(activeMSLayout(values)) && !is.null(EICcache[[activeMSLayout(values)]])) {
     
-    maxI <- which.max(EICcache[[values$MSData$active]][[1]][,"intmax"])
-    maxsc <- which.max(EICcache[[values$MSData$active]][[1]][maxI,"intensity"][[1]])
+    maxI <- which.max(EICcache[[activeMSLayout(values)]][[1]][,"intmax"])
+    maxsc <- which.max(EICcache[[activeMSLayout(values)]][[1]][maxI,"intensity"][[1]])
     
     
-    EICcache$iSpec1_feed <- list(File = row.names(EICcache[[values$MSData$active]][[1]])[maxI],
-                scan = EICcache[[values$MSData$active]][[1]][maxI,"scan"][[1]][maxsc],
-                rt = EICcache[[values$MSData$active]][[1]][maxI,"rt"][[1]][maxsc]
+    EICcache$iSpec1_feed <- list(File = row.names(EICcache[[activeMSLayout(values)]][[1]])[maxI],
+                scan = EICcache[[activeMSLayout(values)]][[1]][maxI,"scan"][[1]][maxsc],
+                rt = EICcache[[activeMSLayout(values)]][[1]][maxI,"rt"][[1]][maxsc]
                 )
     
   }else{
     EICcache$iSpec1_feed <- NULL
   }
   })
-  iSpec1_feed <- eventReactive(EICcache[[values$MSData$active]],{
-    
-    if(!is.null(EICcache[[values$MSData$active]])){
-      maxI <- which.max(EICcache[[values$MSData$active]][[1]][,"intmax"])
-      maxsc <- which.max(EICcache[[values$MSData$active]][[1]][maxI,"intensity"][[1]])
-      return(list(File = row.names(EICcache[[values$MSData$active]][[1]])[maxI],
-                  scan = EICcache[[values$MSData$active]][[1]][maxI,"scan"][[1]][maxsc],
-                  rt = EICcache[[values$MSData$active]][[1]][maxI,"rt"][[1]][maxsc]
-                  
-      ))
-    }
-  })
   
-  
-  iSpec1 <- callModule(Specmodule,"Spec1", tag = ns("Spec1"), 
-                       set = reactive({
+  iSpec1 <- callModule(SpecModule2, "Spec1",
+                       values = reactiveValues(MSData = MSData(values),
+                                               GlobalOpts = GlobalOpts(values)),
+                       reactives = reactive({
                          
-                         list(spec = list(xrange = if(is.null(values$featureTables$Maintable$selected_rows)){NULL}else{c(values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]-10,
-                                                                                                           values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]+10)},
-                                          yrange = NULL,
-                                          maxxrange = NULL,
-                                          maxyrange = NULL,
-                                          sel = if(!is.null(EICcache$iSpec1_feed)){list(File = EICcache$iSpec1_feed$File[[1]],
-                                                                                 scan = EICcache$iSpec1_feed$scan[[1]],
-                                                                                 rt = EICcache$iSpec1_feed$rt[[1]])}else{NULL},
-                                          data = NULL,
-                                          mz = if(is.null(values$featureTables$Maintable$selected_rows)){NULL}else{values$featureTables$Maintable$liveView[values$featureTables$Maintable$selected_rows[1],"mz"]}),
-                              layout = list(lw = 1,
-                                            cex = 1.5,
-                                            controls = F,
-                                            ppm = values$GlobalOpts$PPMwindow,
-                                            active = input$ShowSpec),
-                              msdata = values$MSData$data)
+                         if(is.null(EICcache$iSpec1_feed)){return(NULL)}
+                         
+                         mz <- if(is.null(selectedRows(values))){NULL}else{
+                           MainTable(values)$liveView[selectedRows(values)[1],"mz"]}
+                         
+                         list(scantable = data.frame(file = EICcache$iSpec1_feed$File[[1]],
+                                                     scan = EICcache$iSpec1_feed$scan[[1]],
+                                                     stringsAsFactors = F),
+                              type = "ms1",
+                              k = 20,
+                              xrange = if(is.null(mz)){NULL}else{c(mz-10, mz+10)},
+                              markermz = mz)
                        }), 
-                       keys = reactive({keys()})
+                       layout = reactive({list(active = input$ShowSpec,
+                                               height = 550,
+                                               ppm = GlobalOpts(values)$PPMwindow,
+                                               brushDirection = "xy",
+                                               showHover = TRUE)})
   )
   
   SelectMSGrouping <- callModule(SelectMSGroupingModule, "selectLayout",
-                                 values = reactiveValues(MSData = values$MSData),
+                                 values = reactiveValues(MSData = MSData(values)),
                                  static = list(editOnly = F)
   )
   
@@ -336,7 +324,7 @@ GroupedEICModule <- function(input,output, session,
     div(title = "Select columns to use for the plot subtitle. All columns currently selected for the main table can be used.",
            selectizeInput(ns("subtitleselect"), "Subtitle content", 
                           selected = internalValues$subtitleColumns, 
-                          choices = colnames(values$featureTables$Maintable$liveView),
+                          choices = colnames(MainTable(values)$liveView),
                           multiple = TRUE,
                           options = list(maxOptions = 10000))
 )
@@ -407,7 +395,7 @@ GroupedEICModuleUI <- function(id){
     ),
     
     fluidRow(
-      SpecmoduleUI(ns("Spec1"))
+      SpecModule2UI(ns("Spec1"))
     )
   )  
 }

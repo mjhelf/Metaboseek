@@ -76,7 +76,7 @@ If this is selected, the rt window setting for peak intensity calculation starts
           
 
           FeatureTable(values) <- getMseekIntensities(FeatureTable(values),
-                                                      rawdata = values$MSData$data[values$MSData$layouts[[values$MSData$active]]$filelist],
+                                                      rawdata = MSrawData(values)[MSLayout(values)$filelist],
                                                       adjustedRT = FALSE,
                                                       ppm = input$intensppm,
                                                       rtrange = input$intensRangeCheck,

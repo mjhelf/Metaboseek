@@ -30,7 +30,7 @@ MultiFilterModule <- function(input,output, session, values,
     return(ret)
   }
   
-  Filter1 <-  callModule(FilterModule, "filter1", values = reactiveValues(featureTables = values$featureTables,
+  Filter1 <-  callModule(FilterModule, "filter1", values = reactiveValues(featureTables = featureTables(values),
                                                                           MultiFilter = internalValues))
   
   
@@ -106,7 +106,7 @@ MultiFilterModule <- function(input,output, session, values,
     }
     
     if(static$modFeatureTable){
-    values$featureTables$row_filters <- looping(logilist)
+    rowFilters(values) <- looping(logilist)
     }else{
       internalValues$results <- looping(logilist)
     }
@@ -118,7 +118,7 @@ MultiFilterModule <- function(input,output, session, values,
       #Make sure the Filter modules do not forget their values when a new one is added and the Filter UIs are rerendered
       
       if(internalValues[[i]]$numeric){
-        values$featureTables$Filters$filterSet[[i]] <- list(active = internalValues[[i]]$active,
+        featureTables(values)$Filters$filterSet[[i]] <- list(active = internalValues[[i]]$active,
                                                             colSelected = internalValues[[i]]$colSelected,
                                                             numeric = internalValues[[i]]$numeric,
                                                             minSelInit = internalValues[[i]]$minSel,
@@ -127,7 +127,7 @@ MultiFilterModule <- function(input,output, session, values,
         
       }
       else{
-        values$featureTables$Filters$filterSet[[i]] <- list(active = internalValues[[i]]$active,
+        featureTables(values)$Filters$filterSet[[i]] <- list(active = internalValues[[i]]$active,
                                                             colSelected = internalValues[[i]]$colSelected,
                                                             numeric = internalValues[[i]]$numeric,
                                                             txtSelInit = internalValues[[i]]$txtSel,
@@ -135,7 +135,7 @@ MultiFilterModule <- function(input,output, session, values,
                                                             excludeNAs = internalValues[[i]]$excludeNAs)
       }
     }
-    values$featureTables$Filters$filteredTable <- values$featureTables$active
+    featureTables(values)$Filters$filteredTable <- activeFT(values)
     
   })
   
@@ -154,7 +154,7 @@ MultiFilterModule <- function(input,output, session, values,
     
     internalValues[[paste0(static$lab, internalValues$numFils)]] <- callModule(FilterModule,
                                                                              paste0("filter", internalValues$numFils),
-                                                                             values = reactiveValues(featureTables = values$featureTables,
+                                                                             values = reactiveValues(featureTables = featureTables(values),
                                                                                                      MultiFilter = internalValues))
     
   })
@@ -203,58 +203,58 @@ MultiFilterModule <- function(input,output, session, values,
   observeEvent(FeatureTable(values)$df,{
     internalValues$outdated <- T
     internalValues$colnames <- colnames(FeatureTable(values)$df)
-    values$featureTables$Filters$filterSet <- list()
-    values$featureTables$Filters$filteredTable <- values$featureTables$active
+    featureTables(values)$Filters$filterSet <- list()
+    featureTables(values)$Filters$filteredTable <- activeFT(values)
   })
   
   
-  observeEvent(values$featureTables$loadedFilters,{
-    if(!is.null(values$featureTables$loadedFilters)){
+  observeEvent(featureTables(values)$loadedFilters,{
+    if(!is.null(featureTables(values)$loadedFilters)){
       
       #first check how many Filters are already available and add Filter modules as needed
-      internalValues$numFils <- length(grep(static$lab, names(values$featureTables$loadedFilters$filterSet)))      
-      #if(internalValues$numFils < length(values$featureTables$loadedFilters$filterSet)){
+      internalValues$numFils <- length(grep(static$lab, names(featureTables(values)$loadedFilters$filterSet)))      
+      #if(internalValues$numFils < length(featureTables(values)$loadedFilters$filterSet)){
         
         for(i in seq(internalValues$numFils)){
         
 
         internalValues[[paste0(static$lab, i)]] <- callModule(FilterModule,
                                                                                  paste0("filter", i),
-                                                                                 values = reactiveValues(featureTables = values$featureTables,
+                                                                                 values = reactiveValues(featureTables = featureTables(values),
                                                                                                          MultiFilter = internalValues),
-                                                            initValues = list(active = values$featureTables$loadedFilters$filterSet[[i]]$active,
+                                                            initValues = list(active = featureTables(values)$loadedFilters$filterSet[[i]]$active,
                                                                               filter = TRUE,
-                                                                              colSelected = values$featureTables$loadedFilters$filterSet[[i]]$colSelected,
+                                                                              colSelected = featureTables(values)$loadedFilters$filterSet[[i]]$colSelected,
                                                                               summary = NULL,
-                                                                              numeric = values$featureTables$loadedFilters$filterSet[[i]]$numeric,
+                                                                              numeric = featureTables(values)$loadedFilters$filterSet[[i]]$numeric,
                                                                               minSel = NULL,
                                                                               maxSel = NULL,
                                                                               modeSel = NULL,
                                                                               txtSel = NULL,
-                                                                              minSelInit = values$featureTables$loadedFilters$filterSet[[i]]$minSelInit,
-                                                                              maxSelInit = values$featureTables$loadedFilters$filterSet[[i]]$maxSelInit,
-                                                                              modeSelInit = values$featureTables$loadedFilters$filterSet[[i]]$modeSelInit,
-                                                                              txtSelInit = values$featureTables$loadedFilters$filterSet[[i]]$txtSelInit,
+                                                                              minSelInit = featureTables(values)$loadedFilters$filterSet[[i]]$minSelInit,
+                                                                              maxSelInit = featureTables(values)$loadedFilters$filterSet[[i]]$maxSelInit,
+                                                                              modeSelInit = featureTables(values)$loadedFilters$filterSet[[i]]$modeSelInit,
+                                                                              txtSelInit = featureTables(values)$loadedFilters$filterSet[[i]]$txtSelInit,
                                                                               loadingFilters = T)
                                                             )
         }
       
       
-      values$featureTables$loadedFilters$modulesAvailable <- internalValues$numFils
-      values$featureTables$loadedFilters <- NULL
+      featureTables(values)$loadedFilters$modulesAvailable <- internalValues$numFils
+      featureTables(values)$loadedFilters <- NULL
       
     }
     })
   
-  # observeEvent(values$featureTables$loadedFilters$modulesAvailable,{
+  # observeEvent(featureTables(values)$loadedFilters$modulesAvailable,{
   #   
-  #   if(!is.null(values$featureTables$loadedFilters$modulesAvailable) && values$featureTables$loadedFilters$modulesAvailable == length(grep("Filter", names(internalValues)))){
+  #   if(!is.null(featureTables(values)$loadedFilters$modulesAvailable) && featureTables(values)$loadedFilters$modulesAvailable == length(grep("Filter", names(internalValues)))){
   # 
   #     #now feed in the information from the loadedFilter:
-  #     for(i in seq(length(values$featureTables$loadedFilters$filterSet))){
-  #       for(entry in names(values$featureTables$loadedFilters$filterSet[[i]])){
+  #     for(i in seq(length(featureTables(values)$loadedFilters$filterSet))){
+  #       for(entry in names(featureTables(values)$loadedFilters$filterSet[[i]])){
   #         
-  #         internalValues[[paste0("Filter", i)]][[entry]]  <- values$featureTables$loadedFilters$filterSet[[i]][[entry]]
+  #         internalValues[[paste0("Filter", i)]][[entry]]  <- featureTables(values)$loadedFilters$filterSet[[i]][[entry]]
   #         
   #         
   #       }
@@ -262,10 +262,10 @@ MultiFilterModule <- function(input,output, session, values,
   #     }
   #     
   #     print(internalValues$Filter1)   
-  #     values$featureTables$loadedFilters <- NULL
+  #     featureTables(values)$loadedFilters <- NULL
   #   }
   #   else{
-  #     print(paste0("available: ",length(grep("Filter", names(internalValues))),"/", values$featureTables$loadedFilters$modulesAvailable))
+  #     print(paste0("available: ",length(grep("Filter", names(internalValues))),"/", featureTables(values)$loadedFilters$modulesAvailable))
   #   }
   # })
       

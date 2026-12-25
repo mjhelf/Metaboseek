@@ -27,9 +27,9 @@ defining how many columns to use for the EIC plots}
 
 \item{EICplots}{list of arguments passed to EICgeneral()}
 
-\item{MS1}{list of arguments passed to specplot()}
+\item{MS1}{list of arguments passed to \code{\link{specplot2}()}}
 
-\item{MS2}{list of arguments passed to specplot()}
+\item{MS2}{list of arguments passed to \code{\link{specplot2}()}}
 
 \item{tree}{list of arguments passed to plotTree()}
 
